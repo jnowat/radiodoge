@@ -35,12 +35,13 @@ internet on your device required. It pairs a friendly desktop/mobile app with lo
 phone or PC builds and signs a transaction locally, beams the raw bytes to a nearby Heltec node, and the mesh
 relays it — hop by hop — until it reaches a gateway node that pushes it to the Dogecoin network.
 
-> **What's real today (v0.3.113):** the wallet generates 12-word BIP39 recovery phrases and derives keys at
+> **What's real today (v0.3.117):** the wallet generates 12-word BIP39 recovery phrases and derives keys at
 > `m/44'/3'/0'/0/0`. It builds, signs (secp256k1, `SIGHASH_ALL`), and broadcasts genuine P2PKH transactions.
 > Private keys are encrypted at rest with ChaCha20-Poly1305 + argon2id. Incoming signed transactions are
 > verified in-process. Balances, UTXOs and broadcasts go through your own Dogecoin Core node (JSON-RPC) with a public-API fallback ([chain backends](docs/BACKENDS.md)), or are relayed over LoRa by a gateway.
 > Desktop (Windows) and Android over **USB-C** are the fully-supported transports; Android **Bluetooth LE** is
-> a working preview. *Much real. Very encrypted. Wow.*
+> a working preview ([hardware validation checklist](docs/ANDROID_BLE_CHECKLIST.md)). **iOS is deferred** until
+> Android BLE is validated on hardware. *Much real. Very encrypted. Wow.*
 
 ---
 
@@ -325,7 +326,8 @@ Prefer the command line? See the [arduino-cli build](heltec-firmware-v3/README.m
 |-----------|----------|--------|-------|
 | USB serial | Windows / Linux / macOS | ✅ Supported | Built-in CP2102 at 115,200 baud via the `serialport` crate |
 | USB-C OTG | Android | ✅ Supported | `tauri-plugin-serialplugin` → `usb-serial-for-android`; identical protocol to desktop |
-| Bluetooth LE | Android | 🧪 Preview | Nordic UART Service; scan/connect/notify work end-to-end. Firmware v0.4.1 also executes commands received over BLE, but that path is not yet hardware-validated — see [known limitations](ROADMAP.md#-known-limitations--in-progress) |
+| Bluetooth LE | Android | 🧪 Preview | Nordic UART Service; scan/connect/notify work end-to-end. Firmware v0.4.1 also executes commands received over BLE, but that path is not yet hardware-validated — see [known limitations](ROADMAP.md#-known-limitations--in-progress) and the [validation checklist](docs/ANDROID_BLE_CHECKLIST.md) |
+| Bluetooth LE | iOS | ⏸️ Deferred | Not started; follows Android BLE hardware validation ([roadmap](ROADMAP.md#-future-horizons)) |
 
 **Bluetooth LE UUIDs** (Nordic UART Service — matched between firmware and app):
 

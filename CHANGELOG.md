@@ -11,13 +11,42 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Waiting on hardware validation before merge: firmware REST route authentication (#71, which replaces #40)._
 
-## [0.3.113] - unreleased (draft #71)
+## [0.3.117] - unreleased (draft #71)
 
 ### Security
 - Firmware: the web UI and REST API on the board's Wi-Fi access point now require HTTP Basic auth (user `radiodoge`, password = the AP password). Unauthenticated requests get 401. Replaces draft #40, carried forward onto the current base (FW13, offline signing branch not included). Not yet hardware-tested.
 
 ### Changed
-- Renumbered above default after v0.3.112 Meshtastic bridge-sim batch; firmware HTTP Basic auth still awaiting hardware validation.
+- Renumbered above default after the v0.3.114-v0.3.116 batch (app-format relay FW15, iOS deferral + BLE checklist, Lightning parked); firmware HTTP Basic auth still awaiting hardware validation.
+
+## [0.3.116] - 2026-12-28
+
+### Docs
+- **Lightning over LoRa parked:** ROADMAP records that no Lightning work is planned while RadioDoge deepens on-chain LoRa (multi-hop app-format relay, fee-over-LoRa, #71, Meshtastic hardware validation, store-and-forward), and what would have to be true to revisit it.
+
+## [0.3.115] - 2026-12-28
+
+### Docs
+- **iOS deferred:** ROADMAP and README record that RadioDoge stays on Windows desktop + Android (USB-C OTG primary, Bluetooth LE preview). The iOS port follows Android BLE hardware validation.
+- New [Android BLE hardware validation checklist](docs/ANDROID_BLE_CHECKLIST.md): NUS discovery and connection, the phone → board command path through firmware `ProcessBleCommands`, an over-the-air ping, dry variable-length frames, and robustness checks. No crypto in any step. Linked from README, ROADMAP and USER_MANUAL.
+- USER_MANUAL's BLE note no longer says the firmware ignores BLE commands (fixed in firmware v0.4.1, awaiting hardware validation).
+
+## [0.3.114] - 2026-12-28
+
+### Added
+- **App-format hop-to-hop relay with dedup** (firmware FW15): a board that hears a `DOGE_TX` / `REQUEST_BALANCE` or desktop multipart frame addressed to another node retransmits it once with the hop nibble incremented. Never relays packets for itself, broadcasts, its own echoes, or single-frame `MESSAGE` replies. Guarded by a 3-hop cap (matching `MAX_REBROADCAST_HOPS`) and a 32-entry, 2-minute FNV-1a dedup table (hop nibble cleared; multipart keyed by source, session and part), with a random 150-600 ms quiet-channel backoff and an in-order 24-frame queue. A relayed echo of a node's own packet no longer raises the duplicate-address warning.
+- `radiodoge_core::relay`: host-side reference for the relay rules (`AppRelay`, `RelayDedup`, `relay_key`, `fnv1a32`) with unit tests for forwarding, the hop cap, destination match, broadcast/own-echo drops, duplicate suppression across hop counts, TTL expiry, eviction, and multipart part order and reassembly. New `radio::relay_packet_with_limit`.
+
+### Docs
+- PROTOCOL documents the relay rules; ROADMAP marks the relay as implemented but awaiting a three-board hardware test, so production sends stay single-hop until then.
+
+## [0.3.113] - 2026-11-09
+
+### Added
+- **Gateway fee rates over LoRa**: an offline sender radios `FEE?` to a gateway and the gateway daemon answers `FEE:<koinus per kB>` from its chain backends (cached 120 s, one reply per node per 10 s, silent when it cannot fetch a rate). The client floors the unverified rate at 0.01 DOGE/kB, refuses anything above 10 DOGE/kB, and falls back to the offline default on silence. New `radiodoge_core::fee_query`, `radiodoge-cli lora-fee -p <PORT> -g <a.b.c> [--json]`, a Send-tab *Ask for fee rate* control in the offline-snapshot fee section, dashboard events for fee queries, and decoded `FEE:` messages. Uses plain `MESSAGE` text, so no firmware change. Awaiting a two-board hardware test.
+
+### Fixed
+- ROADMAP feature notes for discovery signal and fleet HTTP point back at v0.3.108, where they shipped, and the v0.3.109 changelog entry no longer has a stray carriage return in `radiodoge_core::bridge`.
 
 ## [0.3.112] - 2026-11-09
 
@@ -37,8 +66,7 @@ _Waiting on hardware validation before merge: firmware REST route authentication
 ## [0.3.109] - 2026-11-09
 
 ### Added
-- In-process **Meshtastic bridge simulator** (
-adiodoge_core::bridge): RawLink trait, SimulatedAir/SimulatedRadio, BridgeSession, and BridgeRelay exercise real wrap/decode/raw-profile paths with no hardware — text + RadioDoge PRIVATE_APP exchange, wrong-channel / profile-mismatch, TX NACK, RX-mode refusal, listen timeout, and bidirectional app-packet relay.
+- In-process **Meshtastic bridge simulator** (`radiodoge_core::bridge`): RawLink trait, SimulatedAir/SimulatedRadio, BridgeSession, and BridgeRelay exercise real wrap/decode/raw-profile paths with no hardware — text + RadioDoge PRIVATE_APP exchange, wrong-channel / profile-mismatch, TX NACK, RX-mode refusal, listen timeout, and bidirectional app-packet relay.
 
 ## [0.3.108] - 2026-11-09
 

@@ -136,11 +136,17 @@ pub fn is_multipart_flags(flags: u8) -> bool {
 /// already reached [`MAX_MESH_HOPS`] (in which case a relay must drop it rather
 /// than forward it, preventing mesh storms).
 pub fn relay_packet(pkt: &[u8]) -> Option<Vec<u8>> {
+    relay_packet_with_limit(pkt, MAX_MESH_HOPS)
+}
+
+/// [`relay_packet`] with an explicit hop cap. The app-format relay
+/// ([`crate::relay`]) uses the firmware's cap of 3 rather than [`MAX_MESH_HOPS`].
+pub fn relay_packet_with_limit(pkt: &[u8], max_hops: u8) -> Option<Vec<u8>> {
     if pkt.len() < SINGLE_HDR_LEN {
         return None;
     }
     let hops = hops_from_flags(pkt[1]);
-    if hops >= MAX_MESH_HOPS {
+    if hops >= max_hops.min(0x0F) {
         return None;
     }
     let mut relayed = pkt.to_vec();
@@ -1409,6 +1415,16 @@ pub fn decode_payload(command: u8, payload: &[u8]) -> Option<String> {
                     if let Ok(koinus) = koinus_str.parse::<u64>() {
                         return format!("💰 Balance: {:.8} DOGE", koinus as f64 / 1e8);
                     }
+                }
+                // Gateway fee-rate reply / query (see fee_query).
+                if let Some(rate) = crate::fee_query::parse_fee_reply(text) {
+                    return format!(
+                        "⛽ Gateway fee rate: {:.8} DOGE/kB (unverified)",
+                        rate as f64 / 1e8
+                    );
+                }
+                if crate::fee_query::is_fee_query(text) {
+                    return "⛽ Fee rate request".to_string();
                 }
                 // Shared GPS position: "POS:lat,lon[,acc]"
                 if let Some(pos) = crate::geo::Position::from_message(text) {

@@ -60,6 +60,23 @@ Offset  Field
   once it reaches `MAX_MESH_HOPS` (8). The app surfaces the hop count in the packet log. In the **firmware's**
   multipart mesh frames (§3), the hop count instead rides in the previously-unused `reserved` byte and is bounded
   by `MAX_REBROADCAST_HOPS` (3).
+- **App-format hop-to-hop relay (v0.3.114, firmware FW15):** a board that hears an app-format packet that is
+  **not** addressed to it retransmits it once, byte-identical except for the hop nibble, which it increments.
+  Relayed: single-frame `CMD_DOGE_TX` (`0x10`) and `CMD_REQUEST_BALANCE` (`0x11`), and complete desktop
+  multipart frames (§3) of `0x10` / `0x11` / `0x03`. Never relayed: packets addressed to the relay itself
+  (it delivers them instead), the broadcast address `255.255.255`, the relay's own packets heard back, single-frame
+  `MESSAGE` replies (`TX_ACK`, `BAL`, `FEE` stay single-hop for now), and anything while in raw mode. Two guards,
+  both required:
+  - **Hop cap 3** (`APP_RELAY_MAX_HOPS` = `MAX_REBROADCAST_HOPS`; host `radiodoge_core::relay::APP_RELAY_MAX_HOPS`).
+    A packet already carrying 3 hops is dropped. This is deliberately below the host-wide `MAX_MESH_HOPS` (8).
+  - **Dedup table:** 32-bit FNV-1a over the whole packet with the hop nibble cleared (so copies heard at different
+    hop counts match), keyed with the source address and, for multipart frames, `(session, part)`. 32 entries,
+    2-minute TTL, oldest evicted first. Each multipart part is therefore relayed exactly once, in the order heard.
+  The source address is left unchanged, so the destination sees the original sender and the sender does not
+  mistake its own relayed packet for an address conflict. Relays wait for the channel to be quiet for a random
+  150–600 ms, then send queued frames in order, 40 ms apart (queue of 24 frames). A destination may receive both
+  the direct and the relayed copy; the host reassembler ignores duplicate parts. **Until a three-board test
+  (sender → relay → gateway) passes on hardware, treat production sends as single-hop.**
 
 ---
 
@@ -251,9 +268,16 @@ real lengths so the stream stays aligned; neither yields a packet.
   The app strips the `RadioDoge ` prefix for display.
 - **`REQUEST_BALANCE` (`0x11`)** — payload is the ASCII Dogecoin address. A gateway replies with a `MESSAGE`
   containing `BAL:<koinus>`, which the app renders as `💰 Balance: N DOGE`.
+- **Fee-rate query** (`MESSAGE` text, no new command byte) — a sender radios `FEE?` to one gateway (a board
+  only hands a `MESSAGE` addressed to it to its host, so a broadcast query is never answered). The gateway
+  daemon answers `FEE:<koinus per started kB>` from its chain backends (cached 120 s, at most one reply per node
+  per 10 s, floored at 0.01 DOGE/kB, never above 10 DOGE/kB) and stays **silent** if it cannot fetch a rate.
+  The rate is **unverified**: the client floors it at 0.01 DOGE/kB, refuses anything above 10 DOGE/kB, and on
+  silence or refusal falls back to the offline default (0.01 DOGE/kB). See `radiodoge_core::fee_query`.
 - **Gateway acknowledgements** arrive as `MESSAGE` text:
   - `TX_ACK:<txid>` → `✅ TX confirmed: txid=…`
   - `BAL:<koinus>` → `💰 Balance: … DOGE`
+  - `FEE:<koinus>` → `⛽ Gateway fee rate: … DOGE/kB (unverified)`
 
 ---
 

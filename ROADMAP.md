@@ -4,7 +4,7 @@
 
 **Much ambition. Very phases. Such plan. Wow.** 🐕
 
-*Current release: **v0.3.113** (app) · **v0.3.8** (Heltec V3 firmware)*
+*Current release: **v0.3.117** (app) · **v0.3.8** (Heltec V3 firmware)*
 
 [← Back to the README](README.md) · [User Manual](docs/USER_MANUAL.md) · [Changelog](CHANGELOG.md)
 
@@ -118,6 +118,11 @@ Rock-solid against real hardware, and now on your phone.
   multipart `reserved` byte on the air), surfaced as a "⇄ N hops" badge in the packet log, in the CLI receive /
   daemon output, and in exported logs. Firmware mesh rebroadcast increments the count and enforces
   `MAX_REBROADCAST_HOPS`, so relays are bounded by hop count, not just the dedup table
+- 🔨 **App-format hop-to-hop relay + dedup** _(v0.3.114, firmware FW15; awaiting a three-board hardware test)_ —
+  boards retransmit `DOGE_TX` / `REQUEST_BALANCE` and desktop multipart frames addressed to someone else, capped
+  at 3 hops and suppressed by a 2-minute FNV-1a dedup table keyed by source (+ session and part for multipart).
+  `radiodoge_core::relay` is the tested host-side reference for the same rules. Production sends stay
+  single-hop until sender → relay → gateway is validated on hardware. Single-frame `MESSAGE` replies are not relayed yet
 - ✅ **QR code scanning** — a "📷 Scan QR" button on the Send tab decodes a Dogecoin QR from an image file (or
   camera capture on mobile) via a pure-Rust `rqrr` backend command, and a `radiodoge-core::qr` parser fills the
   recipient — plus amount and memo — from a bare address or a BIP21 `dogecoin:…?amount=…&label=…` URI
@@ -126,7 +131,7 @@ Rock-solid against real hardware, and now on your phone.
   length so they are self-delimiting on a byte stream, and transmissions wait for `TxDone` instead of being
   aborted by the main loop. The host splits a payload over 192 bytes into frames and sends them one at a time,
   waiting for the board to acknowledge each, gated on the board reporting `FW11` or newer
-- ✅ **Fee estimation** — with no explicit fee, the desktop app, mobile send and CLI pay the configured chain backends' current rate (Core `estimatesmartfee`, BlockCypher, Blockbook) per started kB, floored at the recommended 0.01 DOGE/kB (also the fallback) and capped at 10 DOGE; `radiodoge-cli fee` shows it. *Gateway-reported rates over LoRa are still open.*
+- ✅ **Fee estimation** — with no explicit fee, the desktop app, mobile send and CLI pay the configured chain backends' current rate (Core `estimatesmartfee`, BlockCypher, Blockbook) per started kB, floored at the recommended 0.01 DOGE/kB (also the fallback) and capped at 10 DOGE; `radiodoge-cli fee` shows it. Offline senders can ask a gateway for its rate over LoRa (`FEE?` → `FEE:<koinus>`; `radiodoge-cli lora-fee`, Send tab *Ask for fee rate*), bounded locally and falling back to 0.01 DOGE/kB (v0.3.113; awaiting hardware test).
 
 ---
 
@@ -135,8 +140,8 @@ Rock-solid against real hardware, and now on your phone.
 Bridge RadioDoge with the existing Meshtastic community.
 
 - ✅ **Meshtastic packet encoding** — wrap RadioDoge payloads in Meshtastic protobuf so standard nodes can relay them (v0.3.23; CLI `meshtastic wrap/decode`)
-- ✅ **Node discovery** — `CMD_DISCOVER` (0x2E) broadcasts a PING that discovery-capable firmware ACKs after a random jitter; Mesh tab *Scan network* button and radial network map, `radiodoge-cli discover`. *Host surfaces RSSI/SNR from FW13+ ACK_SIGNAL (v0.3.113); plain 0x29 ACKs still lack signal.* (v0.3.36)
-- 🔨 **Bridge mode** _(v0.3.25, awaiting hardware test; offline sim in v0.3.109–v0.3.113)_ — firmware FW12 raw LoRa TX/RX (`0x2B`/`0x2C`/`0x2D`), `radiodoge-cli meshtastic bridge`, and a Mesh-tab bridge card hear and send on Meshtastic LongFast. Still open: transparent relaying inside `daemon`
+- ✅ **Node discovery** — `CMD_DISCOVER` (0x2E) broadcasts a PING that discovery-capable firmware ACKs after a random jitter; Mesh tab *Scan network* button and radial network map, `radiodoge-cli discover`. *Host surfaces RSSI/SNR from FW13+ ACK_SIGNAL (v0.3.108); plain 0x29 ACKs still lack signal.* (v0.3.36)
+- 🔨 **Bridge mode** _(v0.3.25, awaiting hardware test; offline sim in v0.3.109–v0.3.112)_ — firmware FW12 raw LoRa TX/RX (`0x2B`/`0x2C`/`0x2D`), `radiodoge-cli meshtastic bridge`, and a Mesh-tab bridge card hear and send on Meshtastic LongFast. Still open: transparent relaying inside `daemon`
 - ✅ **Multi-channel scanning** — hop across frequencies/SFs to reach different Meshtastic presets (v0.3.22)
 - ✅ **GPS location embedding** — POS: position broadcasts + neighbor positions (v0.3.19 desktop, v0.3.20 Android)
 - ✅ **Store-and-forward (v0.3.18)** — the gateway queues transactions it cannot broadcast (internet down) and retries them for 48 h, persisting the queue with `--outbox-file`; replies the board would not take are re-sent when the node is next heard. Still open: holding *node-to-node* messages for an absent destination (needs a firmware-side cache)
@@ -145,12 +150,22 @@ Bridge RadioDoge with the existing Meshtastic community.
 
 ## 📱 Future Horizons
 
-- 🔜 **iOS** — Bluetooth LE to the Heltec via the BLE-serial bridge
+- ⏸️ **iOS — deferred** _(decision 2026-11-09)_ — RadioDoge stays on Windows desktop + Android (USB-C OTG
+  primary, Bluetooth LE preview) for now. The sequenced plan: validate Android BLE on hardware first
+  ([checklist](docs/ANDROID_BLE_CHECKLIST.md)), then port the same Nordic UART bridge to iOS. An iOS app also
+  needs Apple Developer Program signing, BLE `Info.plist` usage strings and a fresh check of `tauri-plugin-blec`
+  iOS support, so it is not started until Android BLE is green
 - 🔜 **Linux AppImage + macOS .dmg** in CI — Tauri already supports these targets
 - ✅ **WebAssembly packet inspector** — `crates/radiodoge-inspector`: paste hex, get framed and decoded packets in the browser, using the app's own framing code (protocol-only `radiodoge-core` build)
 - ✅ **Gateway dashboard (v0.3.17)** — `radiodoge-cli daemon --stats-file` writes live counters (packets, relayed-in, transactions in/broadcast/failed/repeats, ACKs, balance replies, per-node RSSI/hops, recent activity); the Settings tab shows them while the app's gateway daemon runs
-- ✅ **Multi-gateway dashboard** — aggregate several gateways' stats files in one view (v0.3.21); HTTP `radiodoge-cli fleet serve` for remote/local collectors (v0.3.113)
-- 🔜 **Lightning over LoRa** — forward BOLT-11 invoices and HTLC state through the mesh
+- ✅ **Multi-gateway dashboard** — aggregate several gateways' stats files in one view (v0.3.21); HTTP `radiodoge-cli fleet serve` for remote/local collectors (v0.3.108)
+- ⏸️ **Lightning over LoRa — parked** _(decision 2026-11-09)_ — no Lightning code is planned while RadioDoge deepens
+  on-chain LoRa first: multi-hop app-format relay (v0.3.114, awaiting hardware test), fee rates over LoRa (v0.3.113),
+  firmware REST authentication (#71), Meshtastic bridge hardware validation, and node-to-node store-and-forward.
+  Revisit only once those are solid **and** a concrete Lightning implementation and asset are chosen (Dogecoin has
+  no widely deployed Lightning-class layer, so "Lightning" today would mean BTC or vapor). If a demo ever needs
+  "pay over radio", the lightest next step is ferrying an invoice string as an ordinary `MESSAGE` payload, labelled
+  as messaging, not settlement. Full HTLC-state forwarding on an unauthenticated, lossy mesh is out of scope
 
 ---
 
@@ -160,12 +175,13 @@ Bridge RadioDoge with the existing Meshtastic community.
 
 Honesty keeps the mesh healthy. These are real gaps in the current build, each already on a roadmap line above:
 
-- **🟡 App-format packets are not relayed hop to hop.**
-  A board that hears a `DOGE_TX` addressed elsewhere hands it to its own serial host but does not retransmit
-  it, so the sender and the gateway must be within direct radio range of each other. The hop count in the
-  header flags is carried and reported end to end, and the firmware's own broadcast format does rebroadcast
-  with a hop limit and a dedup table — but the desktop packet format has neither a relay path nor the dedup
-  a relay path would need, and adding one without both is how mesh storms start.
+- **🟡 App-format relay is implemented but not hardware-validated.**
+  Since v0.3.114 (firmware FW15) a board that hears a `DOGE_TX`, `REQUEST_BALANCE` or desktop multipart frame
+  addressed elsewhere retransmits it once, with a 3-hop cap and an FNV-1a dedup table (see
+  [PROTOCOL.md](docs/PROTOCOL.md)), mirrored and unit-tested in `radiodoge_core::relay`. It has not yet run on
+  three boards (sender → relay → gateway), so **treat production sends as single-hop**: keep the sender and
+  the gateway in direct radio range. Gateway replies (`TX_ACK` / `BAL` / `FEE`) are single-frame `MESSAGE`s and
+  are not relayed yet, so a sender out of the gateway's range will not see the reply.
 - **🔴 An incoming transaction display is not proof of payment.**
   Nothing on the LoRa link is authenticated. When a `DOGE_TX` packet arrives, the app checks that its
   signatures are consistent with the public keys inside it — but the UTXO those signatures are checked against
@@ -208,7 +224,7 @@ Honesty keeps the mesh healthy. These are real gaps in the current build, each a
   across GATT writes, a packet is executed once its fixed length has arrived, or — for the variable-length
   `DOGE_TX`/`REQUEST_BALANCE` — after a 60 ms quiet gap. Replies already went to both transports, so a command
   sent over either link is answered on both. **USB-C remains the better-tested transport until this has hardware
-  validation.**
+  validation** — run the [Android BLE hardware validation checklist](docs/ANDROID_BLE_CHECKLIST.md) to clear it.
 - ~~**Three desktop commands aren't reachable in firmware yet.**~~ *Fixed in v0.4.0 firmware:* `WIFI_TOGGLE`
   (`0x24`), `GET_BATTERY` (`0x26`), and `GET_MAC` (`0x27`) are now routed to their handlers, and `BLE_TOGGLE`
   (`0x28`) toggles BLE advertising and persists to NVS. Flash the updated Heltec V3 firmware to use these.

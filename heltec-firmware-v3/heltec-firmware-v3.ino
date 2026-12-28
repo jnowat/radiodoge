@@ -300,6 +300,34 @@ void applyLoRaRadioConfig();
 // incremented on each rebroadcast. Bounds mesh storms independently of the
 // dedup table (which only suppresses exact duplicates).
 #define MAX_REBROADCAST_HOPS 3
+
+// v0.3.114 (FW15) — App-format hop-to-hop relay.
+//
+// A board that hears a desktop/app-format packet (CMD_DOGE_TX 0x10,
+// CMD_REQUEST_BALANCE 0x11, or any desktop multipart frame of 0x10/0x11/0x03)
+// that is NOT addressed to it retransmits it once, so a sender and a gateway no
+// longer need to be in direct range. Relaying is only safe with both guards:
+//   * hop cap — the hop count in the flags byte's upper nibble is incremented on
+//     each relay and a packet already at APP_RELAY_MAX_HOPS is dropped (the same
+//     cap of 3 as the firmware's own broadcast rebroadcast);
+//   * dedup — an FNV-1a hash of the packet with the hop nibble cleared, keyed with
+//     (source, session, part) for multipart frames, remembered for 2 minutes, so
+//     copies heard over several paths are relayed once.
+// Never relayed: packets for this node, broadcasts (dst 255.255.255), our own
+// packets echoed back, single-frame MESSAGE replies, and anything in raw mode.
+// Relays wait for the channel to be quiet for a random 150-600 ms (so a relay
+// does not transmit over the next part of a multipart burst, and two relays in
+// range of each other are unlikely to collide) and then go out in order heard.
+// radiodoge_core::relay is the host-side reference for the same rules.
+// Production sends stay single-hop until a three-board test has passed.
+#define ENABLE_APP_RELAY true
+#define APP_RELAY_MAX_HOPS MAX_REBROADCAST_HOPS
+#define MAX_APP_RELAY_SEEN 32
+#define APP_RELAY_SEEN_TTL_MS 120000UL  // 2 minutes, same as broadcast dedup
+#define APP_RELAY_QUEUE_LEN 24          // one full multipart transaction (<= 20 parts) plus spare
+#define APP_RELAY_QUIET_MIN_MS 150
+#define APP_RELAY_QUIET_MAX_MS 600
+#define APP_RELAY_INTERFRAME_MS 40
 #define HOST_ACK_NACK_SIZE 3
 
 // v0.4.2 — Echo the log ring buffer to the serial port as well as the web UI.
@@ -360,7 +388,9 @@ struct PendingRequest {
 // 13 reports over-the-air ACKs as RECEIVED_ACK_SIGNAL (0x2F) with RSSI/SNR.
 // 14 precedes every LoRa frame it forwards to the host (TX_ACK / BAL replies,
 // CMD_DOGE_TX and balance requests, multipart parts) with RX_SIGNAL (0x30).
-#define FIRMWARE_VERSION 14
+// 15 relays app-format packets not addressed to it (hop cap 3 + FNV-1a dedup);
+// see ENABLE_APP_RELAY. No host-visible protocol change.
+#define FIRMWARE_VERSION 15
 
 #ifdef WIFI_LoRa_32_V2
 #define HELTEC_BOARD_VERSION 2
@@ -468,6 +498,33 @@ struct SeenBroadcast {
 
 SeenBroadcast seenBroadcasts[MAX_SEEN_BROADCASTS];
 int seenBroadcastCount = 0;
+
+// v0.3.114 (FW15) — App-format relay dedup table and transmit queue.
+struct SeenAppRelay {
+  uint8_t srcRegion;
+  uint8_t srcCommunity;
+  uint8_t srcNode;
+  bool multipart;
+  uint16_t session;
+  uint8_t part;
+  uint32_t hash;
+  unsigned long seenAt;
+};
+
+SeenAppRelay seenAppRelays[MAX_APP_RELAY_SEEN];
+int seenAppRelayCount = 0;
+
+struct PendingAppRelay {
+  uint16_t len;
+  uint8_t data[BUFFER_SIZE];
+};
+
+PendingAppRelay appRelayQueue[APP_RELAY_QUEUE_LEN];
+int appRelayHead = 0;
+int appRelayQueued = 0;
+unsigned long lastLoRaRxAt = 0;
+uint16_t appRelayQuietMs = APP_RELAY_QUIET_MIN_MS;
+uint32_t pktRelayCount = 0;
 
 nodeAddress local;
 nodeAddress dest;
@@ -616,6 +673,7 @@ void loop() {
   ProcessBleCommands();
 
   checkRawRxTimeout();  // v0.4.4
+  ServiceAppRelayQueue();  // v0.3.114 (FW15)
   CommandAndControlLoop();
 }
 
@@ -2161,12 +2219,17 @@ void OnRxDone(uint8_t *payload, uint16_t messageSize, int16_t rssiMeasured, int8
   rxSize = (int16_t)messageSize;
   memcpy(rxPacket, payload, messageSize);
   rxPacket[messageSize] = '\0';
+  lastLoRaRxAt = millis();  // v0.3.114 — relays wait for a quiet channel
   Radio.Sleep();
   addLog("[LoRa] RX packet received - RSSI: " + String(rssi) + " dBm, Length: " + String(messageSize) + " bytes, SNR: " + String(snr) + " dB");
 
   // v0.3.7 — Duplicate node address detection
   // Bytes [2..4] in a standard LoRa packet are source region.community.node
-  if (messageSize >= 5 &&
+  // v0.3.114 — a relayed app-format packet (hop count > 0) that carries our
+  // address as its source is our own transmission coming back from a relay, not
+  // another node using our address.
+  bool relayedEcho = IsAppRelayCandidate() && ((rxPacket[1] >> 4) & 0x0F) > 0;
+  if (messageSize >= 5 && !relayedEcho &&
       rxPacket[2] == local.region &&
       rxPacket[3] == local.community &&
       rxPacket[4] == local.node) {
@@ -4487,6 +4550,11 @@ bool IsDesktopMultipartFrame() {
 void ParseReceivedMessage() {
   addLog("[DEBUG] Received packet - Size: " + String(rxSize) + " bytes, First byte: " + String(rxPacket[0]));
 
+  // v0.3.114 (FW15) — queue a relay for app-format packets meant for someone
+  // else. Only queues; the transmission happens from loop() once the channel is
+  // quiet (this runs inside Radio.IrqProcess()).
+  MaybeQueueAppRelay();
+
   // v0.4.2 — A desktop multipart frame is a fragment: only the host can put the
   // sequence back together, so hand it over untouched and stop. Running it
   // through the switch below would read the multipart header as message text
@@ -4655,6 +4723,146 @@ void ParseReceivedMessage() {
     }
     //Serial.printf("NOT FR ME: FR %d.%d.%d\n", rxPacket[4], rxPacket[5], rxPacket[6]);
   }
+}
+
+// ─── v0.3.114 (FW15) — App-format hop-to-hop relay ──────────────────────────
+// Mirrors radiodoge_core::relay; keep the two in step.
+
+// Is rxPacket an app-format packet this relay path may carry? Single-frame
+// CMD_DOGE_TX / CMD_REQUEST_BALANCE, or a complete desktop multipart frame.
+bool IsAppRelayCandidate() {
+  if (rxSize < SINGLE_PACKET_HEADER_SIZE) {
+    return false;
+  }
+  uint8_t cmd = rxPacket[0];
+  uint8_t low = rxPacket[1] & 0x0F;
+  if (low == DESKTOP_FLAG_MULTIPART) {
+    if (rxSize < SINGLE_PACKET_HEADER_SIZE + DESKTOP_MULTIPART_EXTRA) {
+      return false;
+    }
+    uint8_t chunkLen = rxPacket[SINGLE_PACKET_HEADER_SIZE + DESKTOP_MULTIPART_EXTRA - 1];
+    if (rxSize < SINGLE_PACKET_HEADER_SIZE + DESKTOP_MULTIPART_EXTRA + chunkLen) {
+      return false;
+    }
+    return cmd == 0x10 || cmd == 0x11 || cmd == 0x03;
+  }
+  return low == 0 && (cmd == 0x10 || cmd == 0x11);
+}
+
+// FNV-1a over the packet with the hop nibble (flags upper nibble) cleared, so
+// copies of one packet heard at different hop counts hash the same.
+static uint32_t fnv1aHopInvariant(const uint8_t *buf, int len) {
+  uint32_t h = 2166136261u;
+  for (int i = 0; i < len; i++) {
+    uint8_t b = (i == 1) ? (buf[i] & 0x0F) : buf[i];
+    h ^= b;
+    h *= 16777619u;
+  }
+  return h;
+}
+
+// True if this relay candidate was already seen within APP_RELAY_SEEN_TTL_MS.
+// Records it on first sight, evicting the oldest entry when the table is full.
+bool isRecentlySeenAppRelay() {
+  bool multipart = (rxPacket[1] & 0x0F) == DESKTOP_FLAG_MULTIPART;
+  uint16_t session = multipart ? (uint16_t)((rxPacket[10] << 8) | rxPacket[11]) : 0;
+  uint8_t part = multipart ? (uint8_t)rxPacket[9] : 0;
+  uint32_t hash = fnv1aHopInvariant((const uint8_t *)rxPacket, rxSize);
+  unsigned long now = millis();
+
+  int writeIdx = 0;
+  for (int i = 0; i < seenAppRelayCount; i++) {
+    if (now - seenAppRelays[i].seenAt < APP_RELAY_SEEN_TTL_MS) {
+      seenAppRelays[writeIdx++] = seenAppRelays[i];
+    }
+  }
+  seenAppRelayCount = writeIdx;
+
+  for (int i = 0; i < seenAppRelayCount; i++) {
+    SeenAppRelay &e = seenAppRelays[i];
+    if (e.hash == hash && e.multipart == multipart && e.session == session && e.part == part &&
+        e.srcRegion == (uint8_t)rxPacket[2] && e.srcCommunity == (uint8_t)rxPacket[3] &&
+        e.srcNode == (uint8_t)rxPacket[4]) {
+      return true;
+    }
+  }
+
+  SeenAppRelay entry = {(uint8_t)rxPacket[2], (uint8_t)rxPacket[3], (uint8_t)rxPacket[4],
+                        multipart, session, part, hash, now};
+  if (seenAppRelayCount < MAX_APP_RELAY_SEEN) {
+    seenAppRelays[seenAppRelayCount++] = entry;
+  } else {
+    int oldest = 0;
+    for (int i = 1; i < seenAppRelayCount; i++) {
+      if (seenAppRelays[i].seenAt < seenAppRelays[oldest].seenAt) oldest = i;
+    }
+    seenAppRelays[oldest] = entry;
+  }
+  return false;
+}
+
+// Decide whether to relay rxPacket and, if so, queue it with the hop count
+// incremented. Order matches radiodoge_core::relay::AppRelay::decide: candidate,
+// own echo, destination, broadcast, then dedup + hop cap.
+void MaybeQueueAppRelay() {
+  if (!ENABLE_APP_RELAY || rawRxActive || !IsAppRelayCandidate()) {
+    return;
+  }
+  if ((uint8_t)rxPacket[2] == local.region && (uint8_t)rxPacket[3] == local.community &&
+      (uint8_t)rxPacket[4] == local.node) {
+    return;  // our own packet, heard back from a relay
+  }
+  if (CheckIfPacketForMe() || CheckIfPacketIsGlobalBroadcast()) {
+    return;  // the destination delivers; a broadcast was heard by everyone already
+  }
+  bool duplicate = isRecentlySeenAppRelay();
+  uint8_t hops = (rxPacket[1] >> 4) & 0x0F;
+  if (hops >= APP_RELAY_MAX_HOPS) {
+    addLog("[RELAY] Hop limit (" + String(APP_RELAY_MAX_HOPS) + ") reached - not relaying cmd 0x" + String((uint8_t)rxPacket[0], HEX));
+    return;
+  }
+  if (duplicate) {
+    addLog("[RELAY] Duplicate app packet suppressed (cmd 0x" + String((uint8_t)rxPacket[0], HEX) + ")");
+    return;
+  }
+  if (appRelayQueued >= APP_RELAY_QUEUE_LEN) {
+    addLog("[RELAY] Relay queue full - dropping cmd 0x" + String((uint8_t)rxPacket[0], HEX));
+    return;
+  }
+  int slot = (appRelayHead + appRelayQueued) % APP_RELAY_QUEUE_LEN;
+  memcpy(appRelayQueue[slot].data, rxPacket, rxSize);
+  appRelayQueue[slot].len = (uint16_t)rxSize;
+  appRelayQueue[slot].data[1] = (uint8_t)((rxPacket[1] & 0x0F) | ((hops + 1) << 4));
+  appRelayQueued++;
+  appRelayQuietMs = (uint16_t)random(APP_RELAY_QUIET_MIN_MS, APP_RELAY_QUIET_MAX_MS + 1);
+  addLog("[RELAY] Queued cmd 0x" + String((uint8_t)rxPacket[0], HEX) + " from " +
+         String((int)rxPacket[2]) + "." + String((int)rxPacket[3]) + "." + String((int)rxPacket[4]) +
+         " to " + String((int)rxPacket[5]) + "." + String((int)rxPacket[6]) + "." + String((int)rxPacket[7]) +
+         " as hop " + String(hops + 1));
+}
+
+// Transmit one queued relay once the channel has been quiet long enough. Called
+// from loop(), never from a radio callback, because SendLoRaAndWait() pumps
+// Radio.IrqProcess() itself.
+void ServiceAppRelayQueue() {
+  if (appRelayQueued == 0 || loRaTxPending || rawRxActive) {
+    return;
+  }
+  if (millis() - lastLoRaRxAt < appRelayQuietMs) {
+    return;
+  }
+  PendingAppRelay &p = appRelayQueue[appRelayHead];
+  bool ok = SendLoRaAndWait(p.data, (uint8_t)p.len);
+  appRelayHead = (appRelayHead + 1) % APP_RELAY_QUEUE_LEN;
+  appRelayQueued--;
+  if (ok) pktRelayCount++;
+  addLog(String("[RELAY] ") + (ok ? "Relayed" : "Relay TX failed for") + " cmd 0x" + String(p.data[0], HEX) +
+         " (" + String(p.len) + " bytes, hop " + String((p.data[1] >> 4) & 0x0F) + ")");
+  // Space the next queued frame out a little, and let the main loop put the
+  // radio back into receive.
+  lastLoRaRxAt = millis();
+  appRelayQuietMs = APP_RELAY_INTERFRAME_MS;
+  isLoRaIdle = true;
 }
 
 // Checks to see if the received packet's destination is the same as the local address
