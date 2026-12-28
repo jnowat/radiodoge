@@ -9,6 +9,7 @@
 //! - [`backend`] — chain data sources (Dogecoin Core RPC, BlockCypher, Blockbook) with fallback
 //! - [`spv`] — lightweight SPV header-chain and merkle-proof verification
 //! - [`fee_query`] - gateway fee-rate query/reply over LoRa (`FEE?` / `FEE:<koinus>`)
+//! - [`relay`] - app-format hop-to-hop relay policy: hop cap + FNV-1a dedup table
 //!
 //! This crate has **no Tauri dependency** — it is shared between:
 //! - `radiodoge-gui` (Tauri 2 desktop GUI)
@@ -37,6 +38,7 @@ pub mod meshtastic;
 pub mod qr;
 pub mod radio;
 pub mod reconnect;
+pub mod relay;
 #[cfg(feature = "native")]
 pub mod scan;
 #[cfg(feature = "native")]
