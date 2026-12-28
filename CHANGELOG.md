@@ -11,6 +11,11 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Waiting on hardware validation before merge: firmware REST route authentication (#71, which replaces #40)._
 
+## [0.3.116] - 2026-12-28
+
+### Docs
+- **Lightning over LoRa parked:** ROADMAP records that no Lightning work is planned while RadioDoge deepens on-chain LoRa (multi-hop app-format relay, fee-over-LoRa, #71, Meshtastic hardware validation, store-and-forward), and what would have to be true to revisit it.
+
 ## [0.3.115] - 2026-12-28
 
 ### Docs
