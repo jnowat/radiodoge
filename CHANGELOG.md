@@ -11,6 +11,13 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Waiting on hardware validation before merge: firmware REST route authentication (#71, which replaces #40)._
 
+## [0.3.115] - 2026-12-28
+
+### Docs
+- **iOS deferred:** ROADMAP and README record that RadioDoge stays on Windows desktop + Android (USB-C OTG primary, Bluetooth LE preview). The iOS port follows Android BLE hardware validation.
+- New [Android BLE hardware validation checklist](docs/ANDROID_BLE_CHECKLIST.md): NUS discovery and connection, the phone → board command path through firmware `ProcessBleCommands`, an over-the-air ping, dry variable-length frames, and robustness checks. No crypto in any step. Linked from README, ROADMAP and USER_MANUAL.
+- USER_MANUAL's BLE note no longer says the firmware ignores BLE commands (fixed in firmware v0.4.1, awaiting hardware validation).
+
 ## [0.3.114] - 2026-12-28
 
 ### Added

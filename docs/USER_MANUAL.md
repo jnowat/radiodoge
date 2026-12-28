@@ -4,7 +4,7 @@
 
 **Everything you can do with the app — one tab at a time.**
 
-*App v0.3.114 · Heltec V3 firmware v0.3.8*
+*App v0.3.115 · Heltec V3 firmware v0.3.8*
 
 [← README](../README.md) · [Roadmap](../ROADMAP.md) · [Protocol reference](PROTOCOL.md)
 
@@ -101,7 +101,7 @@ On Windows and other desktop builds, clicking the window **X** hides RadioDoge t
 
 ### The footer
 
-The bottom status bar always shows the app version (`RadioDoge v0.3.114`), your connection state (🟢 with port,
+The bottom status bar always shows the app version (`RadioDoge v0.3.115`), your connection state (🟢 with port,
 node address, and ↑sent/↓received counters, or 🔴 Not connected), a **🐛 Debug Console** button, and the slogan
 *"such decentralize. wow 🐕."*
 
@@ -144,9 +144,10 @@ The status badge animates through *Searching… → Connecting… → ✅ Connec
 connected you'll see the device path, node address, transport, firmware badge, signal bars, a **📡 Ping Device**
 button, a **📶 BLE Advertising** quick-toggle, and **🔌 Disconnect**.
 
-> **BLE preview note:** scan, connect, and incoming notifications work end-to-end, but the current firmware
-> doesn't yet execute commands received over BLE. For reliable two-way control, use **USB-C**. See the
-> [Roadmap](../ROADMAP.md#-known-limitations--in-progress).
+> **BLE preview note:** scan, connect, and incoming notifications work end-to-end, and firmware v0.4.1+ also
+> executes commands received over BLE, but that path is not hardware-validated yet. For reliable two-way
+> control, use **USB-C**. The [Android BLE hardware validation checklist](ANDROID_BLE_CHECKLIST.md) is the
+> plan to clear it; iOS is deferred until it passes. See the [Roadmap](../ROADMAP.md#-known-limitations--in-progress).
 
 Under the hood, Android's JS layer owns the USB/BLE transport but feeds every byte to the same Rust packet
 framer as desktop, and builds every outgoing packet with the same Rust code — one protocol implementation,
