@@ -1,6 +1,6 @@
 [package]
 name = "radiodoge-core"
-version = "0.3.115"
+version = "0.3.116"
 description = "RadioDoge core library — protocol, wallet, and serial for all Rust targets"
 authors = ["RadioDoge Contributors"]
 license = "MIT"

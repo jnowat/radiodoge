@@ -4,7 +4,7 @@
 
 **Much ambition. Very phases. Such plan. Wow.** 🐕
 
-*Current release: **v0.3.115** (app) · **v0.3.8** (Heltec V3 firmware)*
+*Current release: **v0.3.116** (app) · **v0.3.8** (Heltec V3 firmware)*
 
 [← Back to the README](README.md) · [User Manual](docs/USER_MANUAL.md) · [Changelog](CHANGELOG.md)
 
@@ -159,7 +159,13 @@ Bridge RadioDoge with the existing Meshtastic community.
 - ✅ **WebAssembly packet inspector** — `crates/radiodoge-inspector`: paste hex, get framed and decoded packets in the browser, using the app's own framing code (protocol-only `radiodoge-core` build)
 - ✅ **Gateway dashboard (v0.3.17)** — `radiodoge-cli daemon --stats-file` writes live counters (packets, relayed-in, transactions in/broadcast/failed/repeats, ACKs, balance replies, per-node RSSI/hops, recent activity); the Settings tab shows them while the app's gateway daemon runs
 - ✅ **Multi-gateway dashboard** — aggregate several gateways' stats files in one view (v0.3.21); HTTP `radiodoge-cli fleet serve` for remote/local collectors (v0.3.108)
-- 🔜 **Lightning over LoRa** — forward BOLT-11 invoices and HTLC state through the mesh
+- ⏸️ **Lightning over LoRa — parked** _(decision 2026-11-09)_ — no Lightning code is planned while RadioDoge deepens
+  on-chain LoRa first: multi-hop app-format relay (v0.3.114, awaiting hardware test), fee rates over LoRa (v0.3.113),
+  firmware REST authentication (#71), Meshtastic bridge hardware validation, and node-to-node store-and-forward.
+  Revisit only once those are solid **and** a concrete Lightning implementation and asset are chosen (Dogecoin has
+  no widely deployed Lightning-class layer, so "Lightning" today would mean BTC or vapor). If a demo ever needs
+  "pay over radio", the lightest next step is ferrying an invoice string as an ordinary `MESSAGE` payload, labelled
+  as messaging, not settlement. Full HTLC-state forwarding on an unauthenticated, lossy mesh is out of scope
 
 ---
 
