@@ -4,7 +4,7 @@
 
 **Much ambition. Very phases. Such plan. Wow.** 🐕
 
-*Current release: **v0.3.114** (app) · **v0.3.8** (Heltec V3 firmware)*
+*Current release: **v0.3.115** (app) · **v0.3.8** (Heltec V3 firmware)*
 
 [← Back to the README](README.md) · [User Manual](docs/USER_MANUAL.md) · [Changelog](CHANGELOG.md)
 
@@ -150,7 +150,11 @@ Bridge RadioDoge with the existing Meshtastic community.
 
 ## 📱 Future Horizons
 
-- 🔜 **iOS** — Bluetooth LE to the Heltec via the BLE-serial bridge
+- ⏸️ **iOS — deferred** _(decision 2026-11-09)_ — RadioDoge stays on Windows desktop + Android (USB-C OTG
+  primary, Bluetooth LE preview) for now. The sequenced plan: validate Android BLE on hardware first
+  ([checklist](docs/ANDROID_BLE_CHECKLIST.md)), then port the same Nordic UART bridge to iOS. An iOS app also
+  needs Apple Developer Program signing, BLE `Info.plist` usage strings and a fresh check of `tauri-plugin-blec`
+  iOS support, so it is not started until Android BLE is green
 - 🔜 **Linux AppImage + macOS .dmg** in CI — Tauri already supports these targets
 - ✅ **WebAssembly packet inspector** — `crates/radiodoge-inspector`: paste hex, get framed and decoded packets in the browser, using the app's own framing code (protocol-only `radiodoge-core` build)
 - ✅ **Gateway dashboard (v0.3.17)** — `radiodoge-cli daemon --stats-file` writes live counters (packets, relayed-in, transactions in/broadcast/failed/repeats, ACKs, balance replies, per-node RSSI/hops, recent activity); the Settings tab shows them while the app's gateway daemon runs
@@ -214,7 +218,7 @@ Honesty keeps the mesh healthy. These are real gaps in the current build, each a
   across GATT writes, a packet is executed once its fixed length has arrived, or — for the variable-length
   `DOGE_TX`/`REQUEST_BALANCE` — after a 60 ms quiet gap. Replies already went to both transports, so a command
   sent over either link is answered on both. **USB-C remains the better-tested transport until this has hardware
-  validation.**
+  validation** — run the [Android BLE hardware validation checklist](docs/ANDROID_BLE_CHECKLIST.md) to clear it.
 - ~~**Three desktop commands aren't reachable in firmware yet.**~~ *Fixed in v0.4.0 firmware:* `WIFI_TOGGLE`
   (`0x24`), `GET_BATTERY` (`0x26`), and `GET_MAC` (`0x27`) are now routed to their handlers, and `BLE_TOGGLE`
   (`0x28`) toggles BLE advertising and persists to NVS. Flash the updated Heltec V3 firmware to use these.
