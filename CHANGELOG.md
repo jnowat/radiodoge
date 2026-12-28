@@ -11,6 +11,15 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Waiting on hardware validation before merge: firmware REST route authentication (#71, which replaces #40)._
 
+## [0.3.114] - 2026-12-28
+
+### Added
+- **App-format hop-to-hop relay with dedup** (firmware FW15): a board that hears a `DOGE_TX` / `REQUEST_BALANCE` or desktop multipart frame addressed to another node retransmits it once with the hop nibble incremented. Never relays packets for itself, broadcasts, its own echoes, or single-frame `MESSAGE` replies. Guarded by a 3-hop cap (matching `MAX_REBROADCAST_HOPS`) and a 32-entry, 2-minute FNV-1a dedup table (hop nibble cleared; multipart keyed by source, session and part), with a random 150-600 ms quiet-channel backoff and an in-order 24-frame queue. A relayed echo of a node's own packet no longer raises the duplicate-address warning.
+- `radiodoge_core::relay`: host-side reference for the relay rules (`AppRelay`, `RelayDedup`, `relay_key`, `fnv1a32`) with unit tests for forwarding, the hop cap, destination match, broadcast/own-echo drops, duplicate suppression across hop counts, TTL expiry, eviction, and multipart part order and reassembly. New `radio::relay_packet_with_limit`.
+
+### Docs
+- PROTOCOL documents the relay rules; ROADMAP marks the relay as implemented but awaiting a three-board hardware test, so production sends stay single-hop until then.
+
 ## [0.3.113] - 2026-11-09
 
 ### Added

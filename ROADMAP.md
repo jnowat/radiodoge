@@ -4,7 +4,7 @@
 
 **Much ambition. Very phases. Such plan. Wow.** 🐕
 
-*Current release: **v0.3.113** (app) · **v0.3.8** (Heltec V3 firmware)*
+*Current release: **v0.3.114** (app) · **v0.3.8** (Heltec V3 firmware)*
 
 [← Back to the README](README.md) · [User Manual](docs/USER_MANUAL.md) · [Changelog](CHANGELOG.md)
 
@@ -118,6 +118,11 @@ Rock-solid against real hardware, and now on your phone.
   multipart `reserved` byte on the air), surfaced as a "⇄ N hops" badge in the packet log, in the CLI receive /
   daemon output, and in exported logs. Firmware mesh rebroadcast increments the count and enforces
   `MAX_REBROADCAST_HOPS`, so relays are bounded by hop count, not just the dedup table
+- 🔨 **App-format hop-to-hop relay + dedup** _(v0.3.114, firmware FW15; awaiting a three-board hardware test)_ —
+  boards retransmit `DOGE_TX` / `REQUEST_BALANCE` and desktop multipart frames addressed to someone else, capped
+  at 3 hops and suppressed by a 2-minute FNV-1a dedup table keyed by source (+ session and part for multipart).
+  `radiodoge_core::relay` is the tested host-side reference for the same rules. Production sends stay
+  single-hop until sender → relay → gateway is validated on hardware. Single-frame `MESSAGE` replies are not relayed yet
 - ✅ **QR code scanning** — a "📷 Scan QR" button on the Send tab decodes a Dogecoin QR from an image file (or
   camera capture on mobile) via a pure-Rust `rqrr` backend command, and a `radiodoge-core::qr` parser fills the
   recipient — plus amount and memo — from a bare address or a BIP21 `dogecoin:…?amount=…&label=…` URI
@@ -160,12 +165,13 @@ Bridge RadioDoge with the existing Meshtastic community.
 
 Honesty keeps the mesh healthy. These are real gaps in the current build, each already on a roadmap line above:
 
-- **🟡 App-format packets are not relayed hop to hop.**
-  A board that hears a `DOGE_TX` addressed elsewhere hands it to its own serial host but does not retransmit
-  it, so the sender and the gateway must be within direct radio range of each other. The hop count in the
-  header flags is carried and reported end to end, and the firmware's own broadcast format does rebroadcast
-  with a hop limit and a dedup table — but the desktop packet format has neither a relay path nor the dedup
-  a relay path would need, and adding one without both is how mesh storms start.
+- **🟡 App-format relay is implemented but not hardware-validated.**
+  Since v0.3.114 (firmware FW15) a board that hears a `DOGE_TX`, `REQUEST_BALANCE` or desktop multipart frame
+  addressed elsewhere retransmits it once, with a 3-hop cap and an FNV-1a dedup table (see
+  [PROTOCOL.md](docs/PROTOCOL.md)), mirrored and unit-tested in `radiodoge_core::relay`. It has not yet run on
+  three boards (sender → relay → gateway), so **treat production sends as single-hop**: keep the sender and
+  the gateway in direct radio range. Gateway replies (`TX_ACK` / `BAL` / `FEE`) are single-frame `MESSAGE`s and
+  are not relayed yet, so a sender out of the gateway's range will not see the reply.
 - **🔴 An incoming transaction display is not proof of payment.**
   Nothing on the LoRa link is authenticated. When a `DOGE_TX` packet arrives, the app checks that its
   signatures are consistent with the public keys inside it — but the UTXO those signatures are checked against
