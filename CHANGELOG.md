@@ -11,6 +11,14 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Waiting on hardware validation before merge: firmware REST route authentication (#71, which replaces #40)._
 
+## [0.3.123] - unreleased (draft #71)
+
+### Security
+- Firmware: the web UI and REST API on the board's Wi-Fi access point now require HTTP Basic auth (user `radiodoge`, password = the AP password). Unauthenticated requests get 401. Replaces draft #40, carried forward onto the current base (firmware protocol FW15, with app-format hop-to-hop relay; offline signing branch not included). Not yet hardware-tested.
+
+### Changed
+- Renumbered above default after the v0.3.117-v0.3.122 releases (remembered tab and Radio log filters, shared clipboard helper, window title status, narrow-window layout); firmware HTTP Basic auth still awaiting hardware validation.
+
 ## [0.3.122] - 2026-12-28
 
 ### Fixed
