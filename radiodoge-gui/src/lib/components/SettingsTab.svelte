@@ -410,7 +410,7 @@
       >
         📶 Spreading Factor
       </p>
-      <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;" role="group" aria-label="Spreading factor selection">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); gap: 8px;" role="group" aria-label="Spreading factor selection">
         {#each SPREADING_FACTORS as sf}
           <button
             onclick={() => settings.spreadingFactor = sf}

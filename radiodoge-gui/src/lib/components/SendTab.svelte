@@ -533,14 +533,16 @@
       <label for="send-to-address" class="field-label">
         Recipient Address
       </label>
-      <div style="display: flex; gap: 8px;">
+      <!-- Wraps on narrow windows (Android): the address keeps a usable width and
+           the Paste / Book / Scan QR buttons drop to their own row. -->
+      <div class="recipient-row">
         <input
           id="send-to-address"
           bind:value={toAddress}
           onpaste={onAddressPaste}
           placeholder="DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L"
           class="input-doge"
-          style="flex: 1; border-color: {toAddress && !isValidAddress() ? 'var(--doge-red)' : 'var(--doge-border)'};"
+          style="flex: 1 1 220px; min-width: 0; border-color: {toAddress && !isValidAddress() ? 'var(--doge-red)' : 'var(--doge-border)'};"
         />
         <button onclick={pasteAddress} class="btn-ghost" style="padding: 10px 14px; flex-shrink: 0;">
           📋 Paste
@@ -1016,6 +1018,10 @@
 </ConfirmDialog>
 
 <style>
+  .recipient-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 520px) {
+    .recipient-row > button { flex: 1 1 0; white-space: nowrap; }
+  }
   .book-option.active { background: var(--doge-card-hover); outline: 1px solid var(--doge-yellow); }
   .book-option:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
   .review { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: var(--fs-base); }

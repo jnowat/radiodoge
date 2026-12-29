@@ -288,7 +288,8 @@
       font-size: var(--fs-md);
       z-index: 9999;
       box-shadow: 0 4px 24px rgba(245, 197, 24, 0.5);
-      white-space: nowrap;
+      max-width: 92vw;
+      text-align: center;
       animation: slide-up 0.3s ease;
     "
     role="status"

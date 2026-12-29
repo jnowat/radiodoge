@@ -11,6 +11,16 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Waiting on hardware validation before merge: firmware REST route authentication (#71, which replaces #40)._
 
+## [0.3.122] - 2026-12-28
+
+### Fixed
+- **Send tab on phones and narrow windows:** the recipient address box shared one non-wrapping row with **📋 Paste**, **Book** and **📷 Scan QR**, so on an Android phone the address field was squeezed to a sliver (or the row overflowed the card). The row now wraps: the address keeps a usable width and the three buttons share the next row evenly.
+- **Settings → spreading factor** buttons wrap instead of squeezing six columns into a phone-width card.
+- The Konami-code toast no longer runs off narrow screens (it wraps within 92% of the width).
+
+### Changed
+- Under 520 px wide, cards, primary buttons and tab headings use tighter padding and a smaller title, giving content more room on Android.
+
 ## [0.3.121] - 2026-12-28
 
 ### Security
