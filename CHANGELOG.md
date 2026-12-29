@@ -11,6 +11,16 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Waiting on hardware validation before merge: firmware REST route authentication (#71, which replaces #40)._
 
+## [0.3.120] - 2026-12-28
+
+### Added
+- **The app remembers where you were:** the last tab you opened is restored on the next launch (tabs that need a board reopen as soon as the board connects; until then you start on Connect). The Radio log's All / TX / RX filter and its raw-hex toggle are remembered too.
+- **Live window title** on Windows: `RadioDoge v0.3.120 — COM3 · node 10.0.1 · gateway`, or *connecting…*, *reconnecting…*, *not connected*, so the board's state shows in the taskbar and Alt+Tab even when the window is behind others. (Desktop only; new `core:window:allow-set-title` capability.)
+
+### Changed
+- Connecting a board from the Connect tab now reopens the tab you last picked instead of always jumping to Dashboard (Dashboard is still the default). Automatic switches (connect, disconnect, address conflict) no longer count as your pick.
+- New `src/lib/prefs.ts` (validated localStorage preferences) and `src/lib/windowTitle.ts`, with unit tests (`tests/prefs.test.mjs`).
+
 ## [0.3.119] - 2026-12-28
 
 ### Added

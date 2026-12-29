@@ -4,7 +4,7 @@
 
 **Everything you can do with the app — one tab at a time.**
 
-*App v0.3.119 · Heltec V3 firmware v0.3.8*
+*App v0.3.120 · Heltec V3 firmware v0.3.8*
 
 [← README](../README.md) · [Roadmap](../ROADMAP.md) · [Protocol reference](PROTOCOL.md)
 
@@ -89,7 +89,9 @@ Ten tabs run across the top in three groups, each with an icon:
 Tabs that need a board (Dashboard, Radio log, Wallet, Send) are greyed out until you connect — hovering shows
 *"Connect to Heltec first to unlock this tab."* On connect, the app jumps to **Dashboard** automatically; on
 disconnect it returns to **Connect** only if you were on one of those board-only tabs (History, Addresses, Mesh,
-Gateways and Settings stay open); on an address conflict it jumps to **Mesh**.
+Gateways and Settings stay open); on an address conflict it jumps to **Mesh**. On connect, the app reopens the tab
+you last picked (Dashboard if none). The last tab, and the Radio log's filter and raw-hex toggle, are remembered
+across restarts. On Windows the window title shows the version and live connection state (port, node, gateway).
 
 The **right side** of the navbar shows your signal bars and a port badge (📶 for BLE, 🟢 for serial), plus
 pills for **🌐 GATEWAY** (board gateway mode on) and **▶ Daemon** (the `radiodoge-cli` daemon is running).
@@ -102,7 +104,7 @@ On Windows and other desktop builds, clicking the window **X** hides RadioDoge t
 
 ### The footer
 
-The bottom status bar always shows the app version (`RadioDoge v0.3.119`), your connection state (🟢 with port,
+The bottom status bar always shows the app version (`RadioDoge v0.3.120`), your connection state (🟢 with port,
 node address, and ↑sent/↓received counters, or 🔴 Not connected), a **🐛 Debug Console** button, and the slogan
 *"such decentralize. wow 🐕."*
 

@@ -114,3 +114,22 @@ export function shortcutTarget(e: KeyLike, active: string, connected: boolean): 
   }
   return null;
 }
+
+/**
+ * Tab to open at startup from the last tab the user picked. No board is
+ * connected yet, so a board-only tab starts on Connect (and is reopened by
+ * {@link tabAfterConnect} once the board connects).
+ */
+export function startupTab(saved: string | null | undefined): string {
+  return saved && isTabAvailable(saved, false) ? saved : HOME_TAB;
+}
+
+/**
+ * Tab to show when a board connects. Leaves the user where they are unless they
+ * are on Connect; then it reopens the tab they last picked, or Dashboard.
+ */
+export function tabAfterConnect(active: string, lastPicked: string | null | undefined): string {
+  if (active !== HOME_TAB) return active;
+  if (lastPicked && lastPicked !== HOME_TAB && findTab(lastPicked)) return lastPicked;
+  return 'dashboard';
+}

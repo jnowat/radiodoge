@@ -10,7 +10,11 @@
 
   import '../app.css';
   import { APP_VERSION } from '$lib/version';
-  import { shortcutTarget, tabAfterDisconnect } from '$lib/navigation';
+  import { shortcutTarget, tabAfterDisconnect, startupTab, tabAfterConnect } from '$lib/navigation';
+  import { loadPref, savePref, PREF_LAST_TAB } from '$lib/prefs';
+  import { windowTitle } from '$lib/windowTitle';
+  import { isMobileUserAgent } from '$lib/exportFile';
+  import { getCurrentWindow } from '@tauri-apps/api/window';
   import { restoreBackendSpec } from '$lib/settings/chainBackends';
   import { onMount } from 'svelte';
   import { listen } from '@tauri-apps/api/event';
@@ -52,11 +56,45 @@
   } from '$lib/types';
 
   // ── Tab State ──────────────────────────────────────────────────────────────
-  let activeTab = $state('connect');
+  // The last tab the user picked is remembered across restarts. Automatic
+  // switches (connect, disconnect, address conflict) do not overwrite it, so a
+  // reconnect returns to where the user actually was.
+  let lastPickedTab: string | null = loadPref<string | null>(PREF_LAST_TAB, null, (v) => typeof v === 'string');
+  let activeTab = $state(startupTab(lastPickedTab));
+
+  function pickTab(tab: string) {
+    activeTab = tab;
+    lastPickedTab = tab;
+    savePref(PREF_LAST_TAB, tab);
+  }
 
   function handleTabChange(tab: string) {
-    activeTab = tab;
+    pickTab(tab);
   }
+
+  // ── Window title: version + live connection state (taskbar / Alt+Tab) ────
+  const nodeLabel = $derived(
+    connection.nodeAddress
+      ? `${connection.nodeAddress.region}.${connection.nodeAddress.community}.${connection.nodeAddress.node}`
+      : null,
+  );
+  $effect(() => {
+    const title = windowTitle({
+      version: APP_VERSION,
+      status: connection.isConnected
+        ? 'connected'
+        : connection.isReconnecting
+          ? 'reconnecting'
+          : connection.isConnecting
+            ? 'connecting'
+            : connection.status,
+      port: connection.portName,
+      node: nodeLabel,
+      gatewayMode: connection.gatewayMode,
+    });
+    if (typeof navigator !== 'undefined' && isMobileUserAgent(navigator.userAgent)) return;
+    getCurrentWindow().setTitle(title).catch(() => { /* not in a Tauri window (e.g. vite dev in a browser) */ });
+  });
 
   // ── Debug Console ─────────────────────────────────────────────────────────
   let debugVisible = $state(false);
@@ -93,7 +131,7 @@
     const target = shortcutTarget(e, activeTab, connection.isConnected);
     if (target) {
       e.preventDefault();
-      activeTab = target;
+      pickTab(target);
       return;
     }
 
@@ -130,10 +168,8 @@
           break;
         case 'connected':
           setConnected(status.port ?? '', status.nodeAddress ?? null, status.firmwareVersion);
-          // Auto-navigate to Dashboard on connect
-          if (activeTab === 'connect') {
-            activeTab = 'dashboard';
-          }
+          // From Connect, reopen the tab the user last picked (or Dashboard).
+          activeTab = tabAfterConnect(activeTab, lastPickedTab);
           break;
         case 'reconnecting':
           setReconnecting(status.port ?? '');
