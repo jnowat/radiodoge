@@ -11,6 +11,18 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Waiting on hardware validation before merge: firmware REST route authentication (#71, which replaces #40)._
 
+## [0.3.119] - 2026-12-28
+
+### Added
+- **History → ⬇ Export CSV**: saves the transaction history as `radiodoge-history-<UTC time>.csv` (`time_utc, status, to_address, amount_doge, memo`), RFC 4180-quoted with spreadsheet-formula neutralising and float-noise-free DOGE amounts.
+
+### Fixed
+- **History showed only the time of day**, so sends from different days were indistinguishable. Rows now show the date and time, with the exact UTC time on hover.
+- **Android exports:** the Radio log packet export and the Address Book export used a bare anchor download, which an Android WebView can silently ignore. All four exports (Debug Console, Radio log, Address Book, History) now go through one helper that offers the share sheet on Android and downloads on desktop. On Windows the Debug Console export now always downloads instead of possibly opening the Windows share dialog, and object URLs are revoked after the download starts, not in the same tick.
+
+### Changed
+- New `src/lib/exportFile.ts` (save helper, CSV encoding, file naming) and `formatDateTime` in `$lib/types`, with unit tests (`tests/exportFile.test.mjs`).
+
 ## [0.3.118] - 2026-12-28
 
 ### Added

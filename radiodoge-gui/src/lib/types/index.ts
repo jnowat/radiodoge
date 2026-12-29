@@ -214,6 +214,20 @@ export function formatTimestamp(ts: number): string {
 }
 
 /**
+ * Date and time for records that span days (transaction history). Unix seconds,
+ * shown in the user's locale, e.g. "Dec 28, 2026, 3:05 PM".
+ */
+export function formatDateTime(ts: number): string {
+  return new Date(ts * 1000).toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+/**
  * Map a command byte to a human-readable label.
  */
 export function commandName(cmd: number): string {
