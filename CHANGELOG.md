@@ -11,6 +11,17 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Waiting on hardware validation before merge: firmware REST route authentication (#71, which replaces #40)._
 
+## [0.3.118] - 2026-12-28
+
+### Added
+- **Send tab address-book picker is keyboard-friendly and filterable:** opening **Book** focuses a filter box (matches label or address, every word). ↓ moves into the list, ↑/↓/Home/End move within it, Enter or Space picks, and Escape closes and returns focus to **Book**. The highlighted entry is styled, and a "no match" message replaces an empty list.
+
+### Fixed
+- The picker's options now carry `aria-selected` and roving `tabindex` (screen readers announced them as options with no selection state). This was the last svelte-check warning in the app.
+
+### Changed
+- `scripts/check.ps1` now runs svelte-check with `--threshold warning`, so any new Svelte or a11y warning fails the gate. New `src/lib/listNav.ts` (list keyboard handling and filtering) with unit tests.
+
 ## [0.3.117] - 2026-12-28
 
 ### Added
