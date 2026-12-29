@@ -14,6 +14,7 @@
   import { connection } from '$lib/stores/connection.svelte';
   import { radio, clearPackets, type PacketEntry } from '$lib/stores/radio.svelte';
   import { saveTextFile, timestampedName } from '$lib/exportFile';
+  import { loadPref, savePref, PREF_RADIOLOG_FILTER, PREF_RADIOLOG_RAW } from '$lib/prefs';
   import { formatTimestamp, commandName, type TxInclusion } from '$lib/types';
   import { invoke } from '@tauri-apps/api/core';
   import EmptyState from './EmptyState.svelte';
@@ -41,10 +42,16 @@
   }
 
   // ── Filter state ─────────────────────────────────────────────────────────
+  // Remembered across restarts (v0.3.120).
   type Filter = 'all' | 'tx' | 'rx';
-  let filter = $state<Filter>('all');
+  let filter = $state<Filter>(
+    loadPref<Filter>(PREF_RADIOLOG_FILTER, 'all', (v) => v === 'all' || v === 'tx' || v === 'rx'),
+  );
 
-  let showRaw = $state(false);
+  let showRaw = $state(loadPref<boolean>(PREF_RADIOLOG_RAW, false, (v) => typeof v === 'boolean'));
+
+  $effect(() => savePref(PREF_RADIOLOG_FILTER, filter));
+  $effect(() => savePref(PREF_RADIOLOG_RAW, showRaw));
 
   // ── Computed filtered list ────────────────────────────────────────────────
   const filteredPackets = $derived(() => {
