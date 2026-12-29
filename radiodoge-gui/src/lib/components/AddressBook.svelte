@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { saveTextFile } from '$lib/exportFile';
   import EmptyState from './EmptyState.svelte';
   import { errorMessage } from '$lib/errors';
   /**
@@ -54,16 +55,16 @@
   let ioBusy = $state(false);
   let ioMsg = $state<string | null>(null);
 
-  function exportBook() {
+  async function exportBook() {
     ioMsg = null;
-    const blob = new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'radiodoge-address-book.json';
-    a.click();
-    URL.revokeObjectURL(url);
-    ioMsg = `Exported ${entries.length} entr${entries.length === 1 ? 'y' : 'ies'}.`;
+    const n = entries.length;
+    const how = await saveTextFile(
+      'radiodoge-address-book.json',
+      JSON.stringify(entries, null, 2),
+      'application/json',
+      'RadioDoge address book',
+    );
+    ioMsg = `${how === 'shared' ? 'Shared' : 'Exported'} ${n} entr${n === 1 ? 'y' : 'ies'}.`;
   }
 
   async function importBook(file: File | null) {

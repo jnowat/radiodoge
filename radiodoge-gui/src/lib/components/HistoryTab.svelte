@@ -11,7 +11,8 @@
   import { onMount, onDestroy } from 'svelte';
   import { listen } from '@tauri-apps/api/event';
   import type { AddressBookEntry, TxHistoryEntry, TxInclusion } from '$lib/types';
-  import { formatTimestamp } from '$lib/types';
+  import { formatDateTime } from '$lib/types';
+  import { historyToCsv, saveTextFile, timestampedName } from '$lib/exportFile';
 
   let history = $state<TxHistoryEntry[]>([]);
   let isLoading = $state(false);
@@ -37,6 +38,22 @@
   // without requiring a manual Refresh click.
   const _txSentListener = listen<string>('transaction-sent', () => { loadHistory(); });
   onDestroy(() => { _txSentListener.then(fn => fn()); });
+
+  // ── CSV export ───────────────────────────────────────────────────────────
+  let exportNote = $state<string | null>(null);
+  async function exportCsv() {
+    exportNote = null;
+    try {
+      const name = timestampedName('history', 'csv');
+      const how = await saveTextFile(name, historyToCsv(history), 'text/csv', 'RadioDoge transaction history');
+      exportNote = how === 'shared'
+        ? `Shared ${history.length} transaction${history.length === 1 ? '' : 's'}.`
+        : `Saved ${history.length} transaction${history.length === 1 ? '' : 's'} to Downloads/${name}`;
+    } catch (e: unknown) {
+      exportNote = `Export failed: ${errorMessage(e)}`;
+    }
+    setTimeout(() => (exportNote = null), 5000);
+  }
 
   function statusColor(status: string): string {
     return status === 'sent' ? 'var(--doge-neon)' : 'var(--doge-red)';
@@ -120,16 +137,32 @@
         Last {history.length} transactions sent from this device. Much records. Very immutable.
       </p>
     </div>
-    <button
-      onclick={loadHistory}
-      disabled={isLoading}
-      class="btn-ghost"
-      title="Refresh transaction history from local storage"
-      style="font-size: var(--fs-sm);"
-    >
-      {isLoading ? '⏳ Loading...' : '↺ Refresh'}
-    </button>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end;">
+      <button
+        onclick={exportCsv}
+        disabled={history.length === 0}
+        class="btn-ghost"
+        title={history.length === 0 ? 'No transactions to export yet' : 'Export the history as a CSV file (opens in Excel, Sheets, etc.)'}
+        style="font-size: var(--fs-sm);"
+      >
+        ⬇ Export CSV
+      </button>
+      <button
+        onclick={loadHistory}
+        disabled={isLoading}
+        class="btn-ghost"
+        title="Refresh transaction history from local storage"
+        style="font-size: var(--fs-sm);"
+      >
+        {isLoading ? '⏳ Loading...' : '↺ Refresh'}
+      </button>
+    </div>
   </div>
+  {#if exportNote}
+    <p role="status" style="margin: -8px 0 12px 0; font-size: var(--fs-xs); color: {exportNote.startsWith('Export failed') ? 'var(--doge-red)' : 'var(--doge-neon)'};">
+      {exportNote}
+    </p>
+  {/if}
 
   <!-- ── SPV inclusion check ─────────────────────────────────────────────── -->
   <div class="card-doge" style="padding: 14px 16px; margin-bottom: 20px;">
@@ -216,8 +249,11 @@
             </div>
 
             <!-- Right: timestamp -->
-            <div style="font-size: var(--fs-xs); color: var(--doge-subtle); text-align: right; flex-shrink: 0;">
-              {formatTimestamp(entry.timestamp)}
+            <div
+              style="font-size: var(--fs-xs); color: var(--doge-subtle); text-align: right; flex-shrink: 0;"
+              title={new Date(entry.timestamp * 1000).toISOString()}
+            >
+              {formatDateTime(entry.timestamp)}
             </div>
           </div>
 

@@ -4,7 +4,7 @@
 
 **Everything you can do with the app — one tab at a time.**
 
-*App v0.3.118 · Heltec V3 firmware v0.3.8*
+*App v0.3.119 · Heltec V3 firmware v0.3.8*
 
 [← README](../README.md) · [Roadmap](../ROADMAP.md) · [Protocol reference](PROTOCOL.md)
 
@@ -102,7 +102,7 @@ On Windows and other desktop builds, clicking the window **X** hides RadioDoge t
 
 ### The footer
 
-The bottom status bar always shows the app version (`RadioDoge v0.3.118`), your connection state (🟢 with port,
+The bottom status bar always shows the app version (`RadioDoge v0.3.119`), your connection state (🟢 with port,
 node address, and ↑sent/↓received counters, or 🔴 Not connected), a **🐛 Debug Console** button, and the slogan
 *"such decentralize. wow 🐕."*
 
@@ -264,7 +264,7 @@ The command center while connected:
 A focused packet inspector:
 
 - **Filter** packets by **All / ↑ TX / ↓ RX**, and toggle **Hex** to see raw bytes instead of decoded text.
-- **💾 Export** downloads the currently filtered packets as timestamped JSON
+- **💾 Export** downloads the currently filtered packets as timestamped JSON (Android: share sheet)
   (`radiodoge-packets-<ISO>.json`); **🗑️ Clear** resets the buffer and counters.
 - Command badges are colour-coded (PING blue, MESSAGE yellow, BROADCAST orange, DOGE TX green) with tooltips,
   and RX rows colour their RSSI by strength.
@@ -301,7 +301,8 @@ Settings; they moved here in v0.3.48.)
 ### History 📜
 
 Every send is recorded (last 50) in `tx_history.json` and shown here — status icon (✅ sent / ❌ failed), amount
-to 8 decimals, timestamp, recipient (with copy), and any memo. It reloads automatically after each send; use **↺ Refresh** to reload manually. Each row can **Save** the recipient into the Address Book.
+to 8 decimals, date and time (hover for the exact UTC time), recipient (with copy), and any memo. It reloads automatically after each send; use **↺ Refresh** to reload manually. Each row can **Save** the recipient into the Address Book.
+**⬇ Export CSV** saves the history as `radiodoge-history-<UTC time>.csv` (columns `time_utc, status, to_address, amount_doge, memo`) for Excel or Sheets; on Android it opens the share sheet.
 
 ### Address Book 📒
 
