@@ -10,6 +10,7 @@
 
   import '../app.css';
   import { APP_VERSION } from '$lib/version';
+  import { shortcutTarget, tabAfterDisconnect } from '$lib/navigation';
   import { restoreBackendSpec } from '$lib/settings/chainBackends';
   import { onMount } from 'svelte';
   import { listen } from '@tauri-apps/api/event';
@@ -87,6 +88,15 @@
       return;
     }
 
+    // Ctrl+1…9 / Ctrl+0 jump to a tab; Ctrl+Tab / Ctrl+PageDown (and the Shift /
+    // PageUp variants) cycle. Board-only tabs are skipped while disconnected.
+    const target = shortcutTarget(e, activeTab, connection.isConnected);
+    if (target) {
+      e.preventDefault();
+      activeTab = target;
+      return;
+    }
+
     // Konami code detection
     konamiBuffer = [...konamiBuffer, e.key].slice(-KONAMI.length);
     if (konamiBuffer.join(',') === KONAMI.join(',')) {
@@ -130,7 +140,9 @@
           break;
         case 'disconnected':
           setDisconnected();
-          activeTab = 'connect';
+          // Only close tabs that need a board; History, Addresses, Mesh,
+          // Gateways and Settings keep working without one.
+          activeTab = tabAfterDisconnect(activeTab);
           break;
         case 'error':
           setError(status.message ?? 'Unknown connection error');
@@ -186,7 +198,7 @@
       }
     }).then(fn => unlisteners.push(fn));
 
-    // Keyboard listener (Ctrl+Shift+D + Konami code)
+    // Keyboard listener (Ctrl+Shift+D, tab shortcuts, Konami code)
     window.addEventListener('keydown', handleKeydown);
 
     // Cleanup all listeners on component destroy
