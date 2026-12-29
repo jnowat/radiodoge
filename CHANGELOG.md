@@ -11,6 +11,17 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Waiting on hardware validation before merge: firmware REST route authentication (#71, which replaces #40)._
 
+## [0.3.117] - 2026-12-28
+
+### Added
+- **Keyboard tab navigation** in the desktop app: Ctrl+1 … Ctrl+9 and Ctrl+0 jump straight to a tab in sidebar order, Ctrl+Tab / Ctrl+PageDown and Ctrl+Shift+Tab / Ctrl+PageUp cycle (wrapping, skipping board-only tabs while disconnected). Sidebar tooltips show each tab's shortcut, and the buttons carry `aria-keyshortcuts`.
+
+### Fixed
+- Disconnecting a board (or unplugging it) no longer yanks you to **Connect** from tabs that work offline: History, Addresses, Mesh, Gateways and Settings stay open. Only Dashboard, Radio log, Wallet and Send return to Connect.
+
+### Changed
+- The tab list moved out of `NavBar.svelte` into `src/lib/navigation.ts`, the single source for the sidebar, shortcuts and disconnect rule, with unit tests (`tests/navigation.test.mjs`).
+
 ## [0.3.116] - 2026-12-28
 
 ### Docs

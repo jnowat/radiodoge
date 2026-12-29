@@ -4,7 +4,7 @@
 
 **Everything you can do with the app — one tab at a time.**
 
-*App v0.3.116 · Heltec V3 firmware v0.3.8*
+*App v0.3.117 · Heltec V3 firmware v0.3.8*
 
 [← README](../README.md) · [Roadmap](../ROADMAP.md) · [Protocol reference](PROTOCOL.md)
 
@@ -88,7 +88,8 @@ Ten tabs run across the top in three groups, each with an icon:
 
 Tabs that need a board (Dashboard, Radio log, Wallet, Send) are greyed out until you connect — hovering shows
 *"Connect to Heltec first to unlock this tab."* On connect, the app jumps to **Dashboard** automatically; on
-disconnect it returns to **Connect**; on an address conflict it jumps to **Mesh**.
+disconnect it returns to **Connect** only if you were on one of those board-only tabs (History, Addresses, Mesh,
+Gateways and Settings stay open); on an address conflict it jumps to **Mesh**.
 
 The **right side** of the navbar shows your signal bars and a port badge (📶 for BLE, 🟢 for serial), plus
 pills for **🌐 GATEWAY** (board gateway mode on) and **▶ Daemon** (the `radiodoge-cli` daemon is running).
@@ -101,7 +102,7 @@ On Windows and other desktop builds, clicking the window **X** hides RadioDoge t
 
 ### The footer
 
-The bottom status bar always shows the app version (`RadioDoge v0.3.116`), your connection state (🟢 with port,
+The bottom status bar always shows the app version (`RadioDoge v0.3.117`), your connection state (🟢 with port,
 node address, and ↑sent/↓received counters, or 🔴 Not connected), a **🐛 Debug Console** button, and the slogan
 *"such decentralize. wow 🐕."*
 
@@ -356,6 +357,9 @@ per-line copy. Capped at 500 lines. This is the fastest way to see exactly what'
 | Shortcut | Action |
 |----------|--------|
 | **Ctrl+Shift+D** | Toggle the Debug Console |
+| **Ctrl+1** … **Ctrl+9**, **Ctrl+0** | Jump to a tab in sidebar order (Connect, Dashboard, Mesh, Radio log, Gateways, Wallet, Send, History, Addresses; Ctrl+0 = Settings). Hover a tab to see its shortcut |
+| **Ctrl+Tab** / **Ctrl+PageDown** | Next tab (wraps; skips tabs that need a board while disconnected) |
+| **Ctrl+Shift+Tab** / **Ctrl+PageUp** | Previous tab |
 | **Enter** (unlock modal) | Submit the wallet passphrase |
 
 ### The Easter egg 🎮

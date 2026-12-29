@@ -9,6 +9,7 @@
    */
   import { connection } from '$lib/stores/connection.svelte';
   import SignalBars from './SignalBars.svelte';
+  import { TAB_GROUPS, shortcutFor } from '$lib/navigation';
 
   interface Props {
     activeTab: string;
@@ -17,33 +18,7 @@
 
   let { activeTab, onTabChange }: Props = $props();
 
-  type Tab = { id: string; icon: string; label: string; tooltip: string; needsBoard: boolean };
-
-  const groups: { title: string; tabs: Tab[] }[] = [
-    {
-      title: 'Device',
-      tabs: [
-        { id: 'connect', icon: '🔌', label: 'Connect', tooltip: 'Connect to a Heltec board over USB serial or BLE', needsBoard: false },
-        { id: 'dashboard', icon: '📡', label: 'Dashboard', tooltip: 'Live radio stats: RSSI, SNR, packet counts', needsBoard: true },
-        { id: 'mesh', icon: '🕸️', label: 'Mesh', tooltip: 'Nodes heard on the LoRa network', needsBoard: false },
-        { id: 'receive', icon: '📥', label: 'Radio log', tooltip: 'Live TX/RX packet log', needsBoard: true },
-        { id: 'gateways', icon: '🛰️', label: 'Gateways', tooltip: 'Gateway relay stats and the multi-gateway fleet', needsBoard: false },
-      ],
-    },
-    {
-      title: 'Wallet',
-      tabs: [
-        { id: 'wallet', icon: '👛', label: 'Wallet', tooltip: 'Create or import a Dogecoin wallet; balance and receive QR', needsBoard: true },
-        { id: 'send', icon: '📤', label: 'Send', tooltip: 'Sign a transaction and relay it over LoRa', needsBoard: true },
-        { id: 'history', icon: '📜', label: 'History', tooltip: 'Recent sends and their confirmations', needsBoard: false },
-        { id: 'addrbook', icon: '📒', label: 'Addresses', tooltip: 'Saved, labelled Dogecoin addresses', needsBoard: false },
-      ],
-    },
-    {
-      title: 'App',
-      tabs: [{ id: 'settings', icon: '⚙️', label: 'Settings', tooltip: 'LoRa radio, gateway, chain backends, theme', needsBoard: false }],
-    },
-  ];
+  const groups = TAB_GROUPS;
 
   const statusLabel = $derived(
     connection.isConnected
@@ -86,7 +61,12 @@
             class:active={isActive}
             disabled={isDisabled}
             aria-current={isActive ? 'page' : undefined}
-            title={isDisabled ? 'Connect a board first' : tab.tooltip}
+            title={isDisabled
+              ? 'Connect a board first'
+              : shortcutFor(tab.id)
+                ? `${tab.tooltip} (${shortcutFor(tab.id)})`
+                : tab.tooltip}
+            aria-keyshortcuts={shortcutFor(tab.id) ?? undefined}
             onclick={() => onTabChange(tab.id)}
           >
             <span class="tab-icon" aria-hidden="true">{tab.icon}</span>
