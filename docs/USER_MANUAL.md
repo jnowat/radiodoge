@@ -4,7 +4,7 @@
 
 **Everything you can do with the app — one tab at a time.**
 
-*App v0.3.117 · Heltec V3 firmware v0.3.8*
+*App v0.3.118 · Heltec V3 firmware v0.3.8*
 
 [← README](../README.md) · [Roadmap](../ROADMAP.md) · [Protocol reference](PROTOCOL.md)
 
@@ -102,7 +102,7 @@ On Windows and other desktop builds, clicking the window **X** hides RadioDoge t
 
 ### The footer
 
-The bottom status bar always shows the app version (`RadioDoge v0.3.117`), your connection state (🟢 with port,
+The bottom status bar always shows the app version (`RadioDoge v0.3.118`), your connection state (🟢 with port,
 node address, and ↑sent/↓received counters, or 🔴 Not connected), a **🐛 Debug Console** button, and the slogan
 *"such decentralize. wow 🐕."*
 
@@ -360,6 +360,7 @@ per-line copy. Capped at 500 lines. This is the fastest way to see exactly what'
 | **Ctrl+1** … **Ctrl+9**, **Ctrl+0** | Jump to a tab in sidebar order (Connect, Dashboard, Mesh, Radio log, Gateways, Wallet, Send, History, Addresses; Ctrl+0 = Settings). Hover a tab to see its shortcut |
 | **Ctrl+Tab** / **Ctrl+PageDown** | Next tab (wraps; skips tabs that need a board while disconnected) |
 | **Ctrl+Shift+Tab** / **Ctrl+PageUp** | Previous tab |
+| **Send → Book**: type, **↓**/**↑**, **Enter**, **Esc** | Filter saved addresses, move through them, pick one, close the picker |
 | **Enter** (unlock modal) | Submit the wallet passphrase |
 
 ### The Easter egg 🎮

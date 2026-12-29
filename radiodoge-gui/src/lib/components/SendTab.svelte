@@ -7,7 +7,8 @@
 
   import { invoke } from '@tauri-apps/api/core';
   import { listen } from '@tauri-apps/api/event';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
+  import { listKey, filterAddressBook } from '$lib/listNav';
   import { connection } from '$lib/stores/connection.svelte';
   import { wallet } from '$lib/stores/wallet.svelte';
   import type { AddressBookEntry, FeeEstimate, IncomingPacket, LoraFeeQuote, ParsedPayment, SendOutcome } from '$lib/types';
@@ -38,6 +39,66 @@
     toAddress = entry.address;
     if (entry.label && !memo) memo = entry.label;
     bookOpen = false;
+  }
+
+  // Address-book picker: type to filter, arrow keys / Home / End to move,
+  // Enter to pick, Escape to close (focus returns to the Book button).
+  let bookQuery = $state('');
+  let bookIndex = $state(0);
+  let bookToggleEl: HTMLButtonElement | undefined = $state();
+  let bookFilterEl: HTMLInputElement | undefined = $state();
+  const bookMatches = $derived(filterAddressBook(addressBook, bookQuery));
+
+  async function toggleBook() {
+    if (bookOpen) {
+      bookOpen = false;
+      return;
+    }
+    bookOpen = true;
+    bookQuery = '';
+    bookIndex = 0;
+    void refreshAddressBook();
+    await tick();
+    bookFilterEl?.focus();
+  }
+
+  function closeBook() {
+    bookOpen = false;
+    bookToggleEl?.focus();
+  }
+
+  function focusBookOption(i: number) {
+    bookIndex = i;
+    document.getElementById(`send-book-opt-${i}`)?.focus();
+  }
+
+  function pickBookIndex(i: number) {
+    const entry = bookMatches[i];
+    if (!entry) return;
+    pickBookEntry(entry);
+    bookToggleEl?.focus();
+  }
+
+  function onBookOptionKey(e: KeyboardEvent) {
+    const r = listKey(e.key, bookIndex, bookMatches.length);
+    if (!r) return;
+    e.preventDefault();
+    if (r.kind === 'move') focusBookOption(r.index);
+    else if (r.kind === 'pick') pickBookIndex(bookIndex);
+    else closeBook();
+  }
+
+  function onBookFilterKey(e: KeyboardEvent) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeBook();
+    } else if (e.key === 'ArrowDown' && bookMatches.length > 0) {
+      e.preventDefault();
+      focusBookOption(Math.min(bookIndex, bookMatches.length - 1));
+    } else if (e.key === 'Enter' && bookMatches.length > 0) {
+      e.preventDefault();
+      pickBookIndex(Math.min(bookIndex, bookMatches.length - 1));
+    }
   }
 
   async function saveRecipientToBook() {
@@ -485,11 +546,13 @@
         </button>
         <button
           type="button"
-          onclick={() => { bookOpen = !bookOpen; if (bookOpen) void refreshAddressBook(); }}
+          bind:this={bookToggleEl}
+          onclick={toggleBook}
           class="btn-ghost"
           style="padding: 10px 14px; flex-shrink: 0;"
           title="Pick a saved address from the Address Book"
           aria-expanded={bookOpen}
+          aria-controls="send-book-list"
         >
           Book
         </button>
@@ -542,30 +605,57 @@
         <p style="font-size: var(--fs-xs); margin: 6px 0 0 0; color: var(--doge-muted);">{bookSaveNote}</p>
       {/if}
       {#if bookOpen}
-        <div
-          class="card-doge"
-          style="margin-top: 8px; padding: 8px; max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;"
-          role="listbox"
-          aria-label="Address book"
-        >
-          {#if addressBook.length === 0}
-            <p style="margin: 8px; color: var(--doge-muted); font-size: var(--fs-sm);">
-              No saved addresses yet. Add some in the Address Book tab.
-            </p>
-          {:else}
-            {#each addressBook as entry (entry.id)}
-              <button
-                type="button"
-                role="option"
-                class="btn-ghost"
-                style="text-align: left; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px;"
-                onclick={() => pickBookEntry(entry)}
-              >
-                <span style="color: var(--doge-yellow); font-weight: 600;">{entry.label}</span>
-                <span class="mono" style="font-size: var(--fs-xs); color: var(--doge-muted);">{entry.address}</span>
-              </button>
-            {/each}
+        <div class="card-doge" style="margin-top: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
+          {#if addressBook.length > 0}
+            <input
+              bind:this={bookFilterEl}
+              bind:value={bookQuery}
+              oninput={() => (bookIndex = 0)}
+              onkeydown={onBookFilterKey}
+              type="search"
+              class="input-doge"
+              placeholder="Filter by label or address…  (↓ to choose, Enter to pick, Esc to close)"
+              aria-label="Filter saved addresses"
+              aria-controls="send-book-list"
+              autocomplete="off"
+              spellcheck="false"
+            />
           {/if}
+          <div
+            id="send-book-list"
+            style="max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;"
+            role="listbox"
+            aria-label="Address book"
+          >
+            {#if addressBook.length === 0}
+              <p style="margin: 8px; color: var(--doge-muted); font-size: var(--fs-sm);">
+                No saved addresses yet. Add some in the Address Book tab.
+              </p>
+            {:else if bookMatches.length === 0}
+              <p style="margin: 8px; color: var(--doge-muted); font-size: var(--fs-sm);">
+                No saved address matches "{bookQuery.trim()}".
+              </p>
+            {:else}
+              {#each bookMatches as entry, i (entry.id)}
+                <button
+                  id={`send-book-opt-${i}`}
+                  type="button"
+                  role="option"
+                  aria-selected={i === bookIndex}
+                  tabindex={i === bookIndex ? 0 : -1}
+                  class="btn-ghost book-option"
+                  class:active={i === bookIndex}
+                  style="text-align: left; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px;"
+                  onclick={() => pickBookIndex(i)}
+                  onkeydown={onBookOptionKey}
+                  onfocus={() => (bookIndex = i)}
+                >
+                  <span style="color: var(--doge-yellow); font-weight: 600;">{entry.label}</span>
+                  <span class="mono" style="font-size: var(--fs-xs); color: var(--doge-muted);">{entry.address}</span>
+                </button>
+              {/each}
+            {/if}
+          </div>
         </div>
       {/if}
 
@@ -925,6 +1015,8 @@
 </ConfirmDialog>
 
 <style>
+  .book-option.active { background: var(--doge-card-hover); outline: 1px solid var(--doge-yellow); }
+  .book-option:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
   .review { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: var(--fs-base); }
   .review dt { color: var(--doge-muted); }
   .review dd { margin: 0; overflow-wrap: anywhere; }
