@@ -66,7 +66,7 @@ pub struct FleetSummary {
 impl FleetSummary {
     pub fn success_rate(&self) -> Option<f64> {
         let done = self.tx_broadcast + self.tx_failed;
-        (done > 0).then(|| self.tx_broadcast as f64 * 100.0 / done as f64)
+        (done > 0).then_some(self.tx_broadcast as f64 * 100.0 / done as f64)
     }
 }
 

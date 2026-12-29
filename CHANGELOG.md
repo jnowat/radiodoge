@@ -11,6 +11,15 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Waiting on hardware validation before merge: firmware REST route authentication (#71, which replaces #40)._
 
+## [0.3.123] - 2026-12-29
+
+### Security
+- Dependency bumps (lockfile only, all semver-compatible) clearing every `cargo audit` vulnerability: **serde_json** 1.0.151 → 1.0.157 (RUSTSEC-2026-0649, -0650 stack overflow on untrusted input, -0659), **cookie** 0.18.2 → 0.18.4 (RUSTSEC-2026-0594), **url** 2.5.8 → 2.5.9 (RUSTSEC-2026-0592), **zbus** 5.19.0 → 5.19.2 (RUSTSEC-2026-0724, -0740) and zvariant 5.15.0 → 5.15.2. Remaining audit output is informational (unmaintained/unsound warnings in transitive GTK/Tauri crates).
+
+### Fixed
+- Builds are clean on the newest stable Rust (1.101): two `bool::then(|| …)` calls in the fleet and gateway success-rate helpers tripped clippy's new `unnecessary_lazy_evaluations` check under `-D warnings`; they now use `then_some`. Same result, no behaviour change.
+- Removed seven workspace dependency declarations no crate uses (`tokio-util`, `serialport`, `secp256k1`, `sha2`, `ripemd`, `bs58`, `rand`), which newer Cargo reports as warnings.
+
 ## [0.3.122] - 2026-12-28
 
 ### Fixed
