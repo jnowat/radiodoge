@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { copyText } from '$lib/clipboard';
   import { errorMessage } from '$lib/errors';
   /**
    * Settings tab — configure LoRa parameters and node address.
@@ -312,7 +313,7 @@
   // Copy node address to clipboard
   let copiedNodeAddr = $state(false);
   async function copyNodeAddr() {
-    await navigator.clipboard.writeText(`${nodeAddr.region}.${nodeAddr.community}.${nodeAddr.node}`);
+    if (!(await copyText(`${nodeAddr.region}.${nodeAddr.community}.${nodeAddr.node}`))) return;
     copiedNodeAddr = true;
     setTimeout(() => { copiedNodeAddr = false; }, 1500);
   }
@@ -409,7 +410,7 @@
       >
         📶 Spreading Factor
       </p>
-      <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;" role="group" aria-label="Spreading factor selection">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); gap: 8px;" role="group" aria-label="Spreading factor selection">
         {#each SPREADING_FACTORS as sf}
           <button
             onclick={() => settings.spreadingFactor = sf}

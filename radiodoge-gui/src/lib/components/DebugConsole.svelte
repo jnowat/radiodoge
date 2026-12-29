@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { saveTextFile, timestampedName } from '$lib/exportFile';
+  import { copyText } from '$lib/clipboard';
   /**
    * Debug Console — hidden-by-default raw serial traffic viewer.
    *
@@ -86,51 +88,20 @@
 
   async function copyLine(idx: number) {
     try {
-      await navigator.clipboard.writeText(entryToText(entries[idx]));
+      if (!(await copyText(entryToText(entries[idx])))) return;
       copiedIdx = idx;
       setTimeout(() => { copiedIdx = null; }, 1200);
     } catch { /* sandboxed — fail silently */ }
   }
 
   async function exportToTxt() {
-    const filename = `radiodoge-debug-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.txt`;
+    const filename = timestampedName('debug', 'txt');
     const header = `RadioDoge Debug Console Export\nGenerated: ${new Date().toISOString()}\n${'─'.repeat(72)}\n\n`;
     const text = header + entries.map(entryToText).join('\n');
-    const blob = new Blob([text], { type: 'text/plain' });
-
-    // On Android/mobile: use the native share sheet (routes to Files / Downloads).
-    // File construction is inside the try-catch so any exotic failures fall through
-    // to the anchor download rather than propagating uncaught.
-    // AbortError (user cancelled share) also falls through — the file is still saved.
-    if (typeof navigator.share === 'function') {
-      try {
-        const file = new File([blob], filename, { type: 'text/plain' });
-        if (navigator.canShare?.({ files: [file] })) {
-          await navigator.share({ files: [file], title: 'RadioDoge Debug Log' });
-          if (exportToastTimer) clearTimeout(exportToastTimer);
-          exportToast = 'Shared via system share sheet';
-          exportToastTimer = setTimeout(() => { exportToast = null; }, 4000);
-          return;  // Only return on actual success
-        }
-      } catch (err) {
-        // User cancelled (AbortError) or share failed — fall through to anchor download
-        if ((err as DOMException).name !== 'AbortError') {
-          console.warn('[debug-export] share failed, falling back to download:', err);
-        }
-      }
-    }
-
-    // Desktop / WebView fallback: anchor download
-    const url = URL.createObjectURL(blob);
-    const a   = document.createElement('a');
-    a.href     = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    // Shared helper: share sheet on Android, a plain download on desktop.
+    const how = await saveTextFile(filename, text, 'text/plain', 'RadioDoge Debug Log');
     if (exportToastTimer) clearTimeout(exportToastTimer);
-    exportToast = `Downloads/${filename}`;
+    exportToast = how === 'shared' ? 'Shared via system share sheet' : `Downloads/${filename}`;
     exportToastTimer = setTimeout(() => { exportToast = null; }, 4000);
   }
 

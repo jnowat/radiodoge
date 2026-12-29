@@ -408,6 +408,14 @@ button[title] {
 .tab-page.narrow { max-width: 640px; }
 .tab-page.wide { max-width: 1040px; }
 @media (max-width: 640px) { .tab-page { padding: var(--sp-4) var(--sp-3); } }
+/* Phones / very narrow windows: tighter cards and headings so content, not chrome, gets the width. */
+@media (max-width: 520px) {
+  .card-doge { padding: 14px; border-radius: 12px; }
+  .btn-doge { padding: 10px 18px; }
+  .tab-title { font-size: var(--fs-lg); }
+  .tab-header { margin-bottom: var(--sp-4); }
+  .input-doge { min-width: 0; }
+}
 /* Shared tab header: title + one-line description, optional actions on the right. */
 .tab-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--sp-3); margin-bottom: var(--sp-6); }
 .tab-title { margin: 0 0 var(--sp-1); font-size: var(--fs-xl); font-weight: 700; color: var(--doge-text); }

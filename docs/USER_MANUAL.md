@@ -4,7 +4,7 @@
 
 **Everything you can do with the app — one tab at a time.**
 
-*App v0.3.117 · Heltec V3 firmware v0.3.8*
+*App v0.3.123 · Heltec V3 firmware v0.3.8*
 
 [← README](../README.md) · [Roadmap](../ROADMAP.md) · [Protocol reference](PROTOCOL.md)
 
@@ -88,7 +88,10 @@ Ten tabs run across the top in three groups, each with an icon:
 
 Tabs that need a board (Dashboard, Radio log, Wallet, Send) are greyed out until you connect — hovering shows
 *"Connect to Heltec first to unlock this tab."* On connect, the app jumps to **Dashboard** automatically; on
-disconnect it returns to **Connect**; on an address conflict it jumps to **Mesh**.
+disconnect it returns to **Connect** only if you were on one of those board-only tabs (History, Addresses, Mesh,
+Gateways and Settings stay open); on an address conflict it jumps to **Mesh**. On connect, the app reopens the tab
+you last picked (Dashboard if none). The last tab, and the Radio log's filter and raw-hex toggle, are remembered
+across restarts. On Windows the window title shows the version and live connection state (port, node, gateway).
 
 The **right side** of the navbar shows your signal bars and a port badge (📶 for BLE, 🟢 for serial), plus
 pills for **🌐 GATEWAY** (board gateway mode on) and **▶ Daemon** (the `radiodoge-cli` daemon is running).
@@ -101,7 +104,7 @@ On Windows and other desktop builds, clicking the window **X** hides RadioDoge t
 
 ### The footer
 
-The bottom status bar always shows the app version (`RadioDoge v0.3.117`), your connection state (🟢 with port,
+The bottom status bar always shows the app version (`RadioDoge v0.3.123`), your connection state (🟢 with port,
 node address, and ↑sent/↓received counters, or 🔴 Not connected), a **🐛 Debug Console** button, and the slogan
 *"such decentralize. wow 🐕."*
 
@@ -167,6 +170,8 @@ Click **🎲 Generate Wallet**. The app creates a **12-word BIP39 recovery phras
 
 - The 12 words are shown in a numbered grid with **📋 Copy phrase to clipboard**.
 - ⚠️ *This phrase will not be shown again.* Write it down offline, then click **✅ I've saved my recovery phrase**.
+- 📋 Copying the recovery phrase (or, later, the WIF private key) wipes it from the clipboard after 60 s, as long as
+  you haven't copied something else since.
 
 Your address starts with `D` (e.g. `DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L`). The recovery phrase itself is **never
 stored** by the app — only you have it.
@@ -263,7 +268,7 @@ The command center while connected:
 A focused packet inspector:
 
 - **Filter** packets by **All / ↑ TX / ↓ RX**, and toggle **Hex** to see raw bytes instead of decoded text.
-- **💾 Export** downloads the currently filtered packets as timestamped JSON
+- **💾 Export** downloads the currently filtered packets as timestamped JSON (Android: share sheet)
   (`radiodoge-packets-<ISO>.json`); **🗑️ Clear** resets the buffer and counters.
 - Command badges are colour-coded (PING blue, MESSAGE yellow, BROADCAST orange, DOGE TX green) with tooltips,
   and RX rows colour their RSSI by strength.
@@ -300,7 +305,8 @@ Settings; they moved here in v0.3.48.)
 ### History 📜
 
 Every send is recorded (last 50) in `tx_history.json` and shown here — status icon (✅ sent / ❌ failed), amount
-to 8 decimals, timestamp, recipient (with copy), and any memo. It reloads automatically after each send; use **↺ Refresh** to reload manually. Each row can **Save** the recipient into the Address Book.
+to 8 decimals, date and time (hover for the exact UTC time), recipient (with copy), and any memo. It reloads automatically after each send; use **↺ Refresh** to reload manually. Each row can **Save** the recipient into the Address Book.
+**⬇ Export CSV** saves the history as `radiodoge-history-<UTC time>.csv` (columns `time_utc, status, to_address, amount_doge, memo`) for Excel or Sheets; on Android it opens the share sheet.
 
 ### Address Book 📒
 
@@ -356,6 +362,10 @@ per-line copy. Capped at 500 lines. This is the fastest way to see exactly what'
 | Shortcut | Action |
 |----------|--------|
 | **Ctrl+Shift+D** | Toggle the Debug Console |
+| **Ctrl+1** … **Ctrl+9**, **Ctrl+0** | Jump to a tab in sidebar order (Connect, Dashboard, Mesh, Radio log, Gateways, Wallet, Send, History, Addresses; Ctrl+0 = Settings). Hover a tab to see its shortcut |
+| **Ctrl+Tab** / **Ctrl+PageDown** | Next tab (wraps; skips tabs that need a board while disconnected) |
+| **Ctrl+Shift+Tab** / **Ctrl+PageUp** | Previous tab |
+| **Send → Book**: type, **↓**/**↑**, **Enter**, **Esc** | Filter saved addresses, move through them, pick one, close the picker |
 | **Enter** (unlock modal) | Submit the wallet passphrase |
 
 ### The Easter egg 🎮

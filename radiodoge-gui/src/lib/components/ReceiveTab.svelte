@@ -13,6 +13,9 @@
 
   import { connection } from '$lib/stores/connection.svelte';
   import { radio, clearPackets, type PacketEntry } from '$lib/stores/radio.svelte';
+  import { saveTextFile, timestampedName } from '$lib/exportFile';
+  import { copyText } from '$lib/clipboard';
+  import { loadPref, savePref, PREF_RADIOLOG_FILTER, PREF_RADIOLOG_RAW } from '$lib/prefs';
   import { formatTimestamp, commandName, type TxInclusion } from '$lib/types';
   import { invoke } from '@tauri-apps/api/core';
   import EmptyState from './EmptyState.svelte';
@@ -40,10 +43,16 @@
   }
 
   // ── Filter state ─────────────────────────────────────────────────────────
+  // Remembered across restarts (v0.3.120).
   type Filter = 'all' | 'tx' | 'rx';
-  let filter = $state<Filter>('all');
+  let filter = $state<Filter>(
+    loadPref<Filter>(PREF_RADIOLOG_FILTER, 'all', (v) => v === 'all' || v === 'tx' || v === 'rx'),
+  );
 
-  let showRaw = $state(false);
+  let showRaw = $state(loadPref<boolean>(PREF_RADIOLOG_RAW, false, (v) => typeof v === 'boolean'));
+
+  $effect(() => savePref(PREF_RADIOLOG_FILTER, filter));
+  $effect(() => savePref(PREF_RADIOLOG_RAW, showRaw));
 
   // ── Computed filtered list ────────────────────────────────────────────────
   const filteredPackets = $derived(() => {
@@ -106,6 +115,7 @@
 
   // ── Export packet log ─────────────────────────────────────────────────────
   // OPTIMIZED FOR DESKTOP v0.3.3 – SAFE
+  // v0.3.119 — shared saveTextFile: share sheet on Android, download on desktop.
   function exportPackets() {
     const rows = filteredPackets().map(p => ({
       timestamp:   new Date(p.timestamp * 1000).toISOString(),
@@ -117,20 +127,19 @@
       payload_hex: p.payloadHex,
       hops:        p.hops ?? 0,
     }));
-    const blob = new Blob([JSON.stringify(rows, null, 2)], { type: 'application/json' });
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement('a');
-    a.href     = url;
-    a.download = `radiodoge-packets-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    void saveTextFile(
+      timestampedName('packets', 'json'),
+      JSON.stringify(rows, null, 2),
+      'application/json',
+      'RadioDoge packet log',
+    );
   }
 
   // ── Copy state ───────────────────────────────────────────────────────────
   let copiedIndex = $state<number | null>(null);
   async function copyPacket(text: string, idx: number) {
     try {
-      await navigator.clipboard.writeText(text);
+      if (!(await copyText(text))) return;
       copiedIndex = idx;
       setTimeout(() => { copiedIndex = null; }, 1500);
     } catch {

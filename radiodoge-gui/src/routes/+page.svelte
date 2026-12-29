@@ -10,6 +10,12 @@
 
   import '../app.css';
   import { APP_VERSION } from '$lib/version';
+  import { shortcutTarget, tabAfterDisconnect, startupTab, tabAfterConnect } from '$lib/navigation';
+  import { loadPref, savePref, PREF_LAST_TAB } from '$lib/prefs';
+  import { windowTitle } from '$lib/windowTitle';
+  import { isMobileUserAgent } from '$lib/exportFile';
+  import { getCurrentWindow } from '@tauri-apps/api/window';
+  import { setClipboardNotifier } from '$lib/clipboard';
   import { restoreBackendSpec } from '$lib/settings/chainBackends';
   import { onMount } from 'svelte';
   import { listen } from '@tauri-apps/api/event';
@@ -51,10 +57,53 @@
   } from '$lib/types';
 
   // ── Tab State ──────────────────────────────────────────────────────────────
-  let activeTab = $state('connect');
+  // The last tab the user picked is remembered across restarts. Automatic
+  // switches (connect, disconnect, address conflict) do not overwrite it, so a
+  // reconnect returns to where the user actually was.
+  let lastPickedTab: string | null = loadPref<string | null>(PREF_LAST_TAB, null, (v) => typeof v === 'string');
+  let activeTab = $state(startupTab(lastPickedTab));
+
+  function pickTab(tab: string) {
+    activeTab = tab;
+    lastPickedTab = tab;
+    savePref(PREF_LAST_TAB, tab);
+  }
 
   function handleTabChange(tab: string) {
-    activeTab = tab;
+    pickTab(tab);
+  }
+
+  // ── Window title: version + live connection state (taskbar / Alt+Tab) ────
+  const nodeLabel = $derived(
+    connection.nodeAddress
+      ? `${connection.nodeAddress.region}.${connection.nodeAddress.community}.${connection.nodeAddress.node}`
+      : null,
+  );
+  $effect(() => {
+    const title = windowTitle({
+      version: APP_VERSION,
+      status: connection.isConnected
+        ? 'connected'
+        : connection.isReconnecting
+          ? 'reconnecting'
+          : connection.isConnecting
+            ? 'connecting'
+            : connection.status,
+      port: connection.portName,
+      node: nodeLabel,
+      gatewayMode: connection.gatewayMode,
+    });
+    if (typeof navigator !== 'undefined' && isMobileUserAgent(navigator.userAgent)) return;
+    getCurrentWindow().setTitle(title).catch(() => { /* not in a Tauri window (e.g. vite dev in a browser) */ });
+  });
+
+  // ── App notice (clipboard failures, secret-clear countdown) ───────────────
+  let notice = $state<{ text: string; kind: 'ok' | 'error' } | null>(null);
+  let noticeTimer: ReturnType<typeof setTimeout> | null = null;
+  function showNotice(text: string, kind: 'ok' | 'error') {
+    notice = { text, kind };
+    if (noticeTimer) clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => (notice = null), kind === 'error' ? 6000 : 4000);
   }
 
   // ── Debug Console ─────────────────────────────────────────────────────────
@@ -87,6 +136,15 @@
       return;
     }
 
+    // Ctrl+1…9 / Ctrl+0 jump to a tab; Ctrl+Tab / Ctrl+PageDown (and the Shift /
+    // PageUp variants) cycle. Board-only tabs are skipped while disconnected.
+    const target = shortcutTarget(e, activeTab, connection.isConnected);
+    if (target) {
+      e.preventDefault();
+      pickTab(target);
+      return;
+    }
+
     // Konami code detection
     konamiBuffer = [...konamiBuffer, e.key].slice(-KONAMI.length);
     if (konamiBuffer.join(',') === KONAMI.join(',')) {
@@ -108,6 +166,8 @@
   onMount(() => {
     const unlisteners: Array<() => void> = [];
 
+    setClipboardNotifier(showNotice);
+
     // Re-apply the chain-backend list saved in Settings.
     void restoreBackendSpec();
 
@@ -120,17 +180,17 @@
           break;
         case 'connected':
           setConnected(status.port ?? '', status.nodeAddress ?? null, status.firmwareVersion);
-          // Auto-navigate to Dashboard on connect
-          if (activeTab === 'connect') {
-            activeTab = 'dashboard';
-          }
+          // From Connect, reopen the tab the user last picked (or Dashboard).
+          activeTab = tabAfterConnect(activeTab, lastPickedTab);
           break;
         case 'reconnecting':
           setReconnecting(status.port ?? '');
           break;
         case 'disconnected':
           setDisconnected();
-          activeTab = 'connect';
+          // Only close tabs that need a board; History, Addresses, Mesh,
+          // Gateways and Settings keep working without one.
+          activeTab = tabAfterDisconnect(activeTab);
           break;
         case 'error':
           setError(status.message ?? 'Unknown connection error');
@@ -186,12 +246,13 @@
       }
     }).then(fn => unlisteners.push(fn));
 
-    // Keyboard listener (Ctrl+Shift+D + Konami code)
+    // Keyboard listener (Ctrl+Shift+D, tab shortcuts, Konami code)
     window.addEventListener('keydown', handleKeydown);
 
     // Cleanup all listeners on component destroy
     return () => {
       unlisteners.forEach(fn => fn());
+      setClipboardNotifier(null);
       window.removeEventListener('keydown', handleKeydown);
     };
   });
@@ -202,6 +263,13 @@
 
 <!-- Debug Console (hidden by default, toggle via Ctrl+Shift+D or footer button) -->
 <DebugConsole bind:visible={debugVisible} />
+
+<!-- App notice: clipboard failures and the secret-clear countdown -->
+{#if notice}
+  <div class="app-notice {notice.kind}" role={notice.kind === 'error' ? 'alert' : 'status'} aria-live="polite">
+    {notice.kind === 'error' ? '⚠️' : '📋'} {notice.text}
+  </div>
+{/if}
 
 <!-- Konami code Easter egg toast 🐕 -->
 {#if konamiActivated}
@@ -220,7 +288,8 @@
       font-size: var(--fs-md);
       z-index: 9999;
       box-shadow: 0 4px 24px rgba(245, 197, 24, 0.5);
-      white-space: nowrap;
+      max-width: 92vw;
+      text-align: center;
       animation: slide-up 0.3s ease;
     "
     role="status"
@@ -417,4 +486,22 @@
   .debug-toggle:hover { color: var(--doge-text); }
   .debug-toggle.on { background: rgba(245, 197, 24, 0.15); border-color: var(--doge-yellow); color: var(--doge-yellow); }
   .debug-toggle:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+
+  .app-notice {
+    position: fixed;
+    bottom: 48px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9998;
+    max-width: min(92vw, 560px);
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: var(--fs-sm);
+    background: var(--doge-card);
+    color: var(--doge-text);
+    border: 1px solid var(--doge-border);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  }
+  .app-notice.ok { border-color: var(--doge-neon); }
+  .app-notice.error { border-color: var(--doge-red); }
 </style>

@@ -14,7 +14,8 @@ if ($LASTEXITCODE -ne 0) { $fail += 'clippy'; $c | Select-String '^error' -Conte
 Push-Location radiodoge-gui
 if (-not (Test-Path node_modules)) { npm ci --silent 2>&1 | Out-Null }
 npx svelte-kit sync 2>&1 | Out-Null
-$s = npx svelte-check --threshold error 2>&1 | Out-String
+# Warnings fail the gate too (a11y warnings included), so new ones cannot pile up.
+$s = npx svelte-check --threshold warning 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0) { $fail += 'svelte-check' }
 ($s -split "`n" | Select-String 'svelte-check found') -join ''
 $u = npm run --silent test:unit 2>&1 | Out-String

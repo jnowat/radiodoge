@@ -11,13 +11,78 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Waiting on hardware validation before merge: firmware REST route authentication (#71, which replaces #40)._
 
-## [0.3.117] - unreleased (draft #71)
+## [0.3.123] - unreleased (draft #71)
 
 ### Security
-- Firmware: the web UI and REST API on the board's Wi-Fi access point now require HTTP Basic auth (user `radiodoge`, password = the AP password). Unauthenticated requests get 401. Replaces draft #40, carried forward onto the current base (FW13, offline signing branch not included). Not yet hardware-tested.
+- Firmware: the web UI and REST API on the board's Wi-Fi access point now require HTTP Basic auth (user `radiodoge`, password = the AP password). Unauthenticated requests get 401. Replaces draft #40, carried forward onto the current base (firmware protocol FW15, with app-format hop-to-hop relay; offline signing branch not included). Not yet hardware-tested.
 
 ### Changed
-- Renumbered above default after the v0.3.114-v0.3.116 batch (app-format relay FW15, iOS deferral + BLE checklist, Lightning parked); firmware HTTP Basic auth still awaiting hardware validation.
+- Renumbered above default after the v0.3.117-v0.3.122 releases (remembered tab and Radio log filters, shared clipboard helper, window title status, narrow-window layout); firmware HTTP Basic auth still awaiting hardware validation.
+
+## [0.3.122] - 2026-12-28
+
+### Fixed
+- **Send tab on phones and narrow windows:** the recipient address box shared one non-wrapping row with **📋 Paste**, **Book** and **📷 Scan QR**, so on an Android phone the address field was squeezed to a sliver (or the row overflowed the card). The row now wraps: the address keeps a usable width and the three buttons share the next row evenly.
+- **Settings → spreading factor** buttons wrap instead of squeezing six columns into a phone-width card.
+- The Konami-code toast no longer runs off narrow screens (it wraps within 92% of the width).
+
+### Changed
+- Under 520 px wide, cards, primary buttons and tab headings use tighter padding and a smaller title, giving content more room on Android.
+
+## [0.3.121] - 2026-12-28
+
+### Security
+- **Copied secrets are wiped from the clipboard:** copying the WIF private key or the recovery phrase in the Wallet tab now clears the clipboard after 60 s, but only if it still holds that secret (anything you copied afterwards is left alone). A notice says so when you copy.
+
+### Fixed
+- **Copy buttons never fail silently any more.** Every Copy button (Wallet, Send, History, Address Book, Radio log, Dashboard, Debug Console, Connect, Settings) goes through one helper. It falls back to a classic copy when the WebView refuses the Clipboard API, and if that also fails it shows a notice telling you to select the text and press Ctrl+C. The Connect and Settings node-address copies used to throw an unhandled error in that case.
+
+### Changed
+- New `src/lib/clipboard.ts` with unit tests (`tests/clipboard.test.mjs`), and an app-level notice in the page shell.
+
+## [0.3.120] - 2026-12-28
+
+### Added
+- **The app remembers where you were:** the last tab you opened is restored on the next launch (tabs that need a board reopen as soon as the board connects; until then you start on Connect). The Radio log's All / TX / RX filter and its raw-hex toggle are remembered too.
+- **Live window title** on Windows: `RadioDoge v0.3.120 — COM3 · node 10.0.1 · gateway`, or *connecting…*, *reconnecting…*, *not connected*, so the board's state shows in the taskbar and Alt+Tab even when the window is behind others. (Desktop only; new `core:window:allow-set-title` capability.)
+
+### Changed
+- Connecting a board from the Connect tab now reopens the tab you last picked instead of always jumping to Dashboard (Dashboard is still the default). Automatic switches (connect, disconnect, address conflict) no longer count as your pick.
+- New `src/lib/prefs.ts` (validated localStorage preferences) and `src/lib/windowTitle.ts`, with unit tests (`tests/prefs.test.mjs`).
+
+## [0.3.119] - 2026-12-28
+
+### Added
+- **History → ⬇ Export CSV**: saves the transaction history as `radiodoge-history-<UTC time>.csv` (`time_utc, status, to_address, amount_doge, memo`), RFC 4180-quoted with spreadsheet-formula neutralising and float-noise-free DOGE amounts.
+
+### Fixed
+- **History showed only the time of day**, so sends from different days were indistinguishable. Rows now show the date and time, with the exact UTC time on hover.
+- **Android exports:** the Radio log packet export and the Address Book export used a bare anchor download, which an Android WebView can silently ignore. All four exports (Debug Console, Radio log, Address Book, History) now go through one helper that offers the share sheet on Android and downloads on desktop. On Windows the Debug Console export now always downloads instead of possibly opening the Windows share dialog, and object URLs are revoked after the download starts, not in the same tick.
+
+### Changed
+- New `src/lib/exportFile.ts` (save helper, CSV encoding, file naming) and `formatDateTime` in `$lib/types`, with unit tests (`tests/exportFile.test.mjs`).
+
+## [0.3.118] - 2026-12-28
+
+### Added
+- **Send tab address-book picker is keyboard-friendly and filterable:** opening **Book** focuses a filter box (matches label or address, every word). ↓ moves into the list, ↑/↓/Home/End move within it, Enter or Space picks, and Escape closes and returns focus to **Book**. The highlighted entry is styled, and a "no match" message replaces an empty list.
+
+### Fixed
+- The picker's options now carry `aria-selected` and roving `tabindex` (screen readers announced them as options with no selection state). This was the last svelte-check warning in the app.
+
+### Changed
+- `scripts/check.ps1` now runs svelte-check with `--threshold warning`, so any new Svelte or a11y warning fails the gate. New `src/lib/listNav.ts` (list keyboard handling and filtering) with unit tests.
+
+## [0.3.117] - 2026-12-28
+
+### Added
+- **Keyboard tab navigation** in the desktop app: Ctrl+1 … Ctrl+9 and Ctrl+0 jump straight to a tab in sidebar order, Ctrl+Tab / Ctrl+PageDown and Ctrl+Shift+Tab / Ctrl+PageUp cycle (wrapping, skipping board-only tabs while disconnected). Sidebar tooltips show each tab's shortcut, and the buttons carry `aria-keyshortcuts`.
+
+### Fixed
+- Disconnecting a board (or unplugging it) no longer yanks you to **Connect** from tabs that work offline: History, Addresses, Mesh, Gateways and Settings stay open. Only Dashboard, Radio log, Wallet and Send return to Connect.
+
+### Changed
+- The tab list moved out of `NavBar.svelte` into `src/lib/navigation.ts`, the single source for the sidebar, shortcuts and disconnect rule, with unit tests (`tests/navigation.test.mjs`).
 
 ## [0.3.116] - 2026-12-28
 
