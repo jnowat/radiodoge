@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { copyText } from '$lib/clipboard';
   /**
    * Dashboard tab — radio statistics and live packet log.
    *
@@ -56,7 +57,7 @@
   let copiedPacketIdx = $state<number | null>(null);
   async function copyPacket(text: string, idx: number) {
     try {
-      await navigator.clipboard.writeText(text);
+      if (!(await copyText(text))) return;
       copiedPacketIdx = idx;
       setTimeout(() => { copiedPacketIdx = null; }, 1500);
     } catch { /* sandboxed env — fail silently */ }

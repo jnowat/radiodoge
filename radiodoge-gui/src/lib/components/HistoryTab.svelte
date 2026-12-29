@@ -13,6 +13,7 @@
   import type { AddressBookEntry, TxHistoryEntry, TxInclusion } from '$lib/types';
   import { formatDateTime } from '$lib/types';
   import { historyToCsv, saveTextFile, timestampedName } from '$lib/exportFile';
+  import { copyText } from '$lib/clipboard';
 
   let history = $state<TxHistoryEntry[]>([]);
   let isLoading = $state(false);
@@ -90,7 +91,7 @@
   let copiedTx = $state<Record<number, boolean>>({});
   async function copyAddr(addr: string, idx: number) {
     try {
-      await navigator.clipboard.writeText(addr);
+      if (!(await copyText(addr))) return;
       copiedTx[idx] = true;
       setTimeout(() => { copiedTx[idx] = false; }, 1500);
     } catch { /* sandboxed / permission denied — fail silently */ }

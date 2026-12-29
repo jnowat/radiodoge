@@ -1,5 +1,6 @@
 <script lang="ts">
   import { saveTextFile } from '$lib/exportFile';
+  import { copyText } from '$lib/clipboard';
   import EmptyState from './EmptyState.svelte';
   import { errorMessage } from '$lib/errors';
   /**
@@ -156,7 +157,7 @@
 
   async function copyAddress(address: string, id: string) {
     try {
-      await navigator.clipboard.writeText(address);
+      if (!(await copyText(address))) return;
       copiedId = id;
       setTimeout(() => { copiedId = null; }, 2000);
     } catch {}

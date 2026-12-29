@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { copyText } from '$lib/clipboard';
   import { errorMessage } from '$lib/errors';
   /**
    * Connection panel — the first tab the user sees.
@@ -33,7 +34,7 @@
   /** Copy text to clipboard and briefly show confirmation. */
   let copiedField = $state<string | null>(null);
   async function copyToClipboard(text: string, field: string) {
-    await navigator.clipboard.writeText(text);
+    if (!(await copyText(text))) return;
     copiedField = field;
     setTimeout(() => { copiedField = null; }, 1500);
   }

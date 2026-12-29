@@ -15,6 +15,7 @@
   import { windowTitle } from '$lib/windowTitle';
   import { isMobileUserAgent } from '$lib/exportFile';
   import { getCurrentWindow } from '@tauri-apps/api/window';
+  import { setClipboardNotifier } from '$lib/clipboard';
   import { restoreBackendSpec } from '$lib/settings/chainBackends';
   import { onMount } from 'svelte';
   import { listen } from '@tauri-apps/api/event';
@@ -96,6 +97,15 @@
     getCurrentWindow().setTitle(title).catch(() => { /* not in a Tauri window (e.g. vite dev in a browser) */ });
   });
 
+  // ── App notice (clipboard failures, secret-clear countdown) ───────────────
+  let notice = $state<{ text: string; kind: 'ok' | 'error' } | null>(null);
+  let noticeTimer: ReturnType<typeof setTimeout> | null = null;
+  function showNotice(text: string, kind: 'ok' | 'error') {
+    notice = { text, kind };
+    if (noticeTimer) clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => (notice = null), kind === 'error' ? 6000 : 4000);
+  }
+
   // ── Debug Console ─────────────────────────────────────────────────────────
   let debugVisible = $state(false);
 
@@ -155,6 +165,8 @@
   // ── Tauri Event Listeners ─────────────────────────────────────────────────
   onMount(() => {
     const unlisteners: Array<() => void> = [];
+
+    setClipboardNotifier(showNotice);
 
     // Re-apply the chain-backend list saved in Settings.
     void restoreBackendSpec();
@@ -240,6 +252,7 @@
     // Cleanup all listeners on component destroy
     return () => {
       unlisteners.forEach(fn => fn());
+      setClipboardNotifier(null);
       window.removeEventListener('keydown', handleKeydown);
     };
   });
@@ -250,6 +263,13 @@
 
 <!-- Debug Console (hidden by default, toggle via Ctrl+Shift+D or footer button) -->
 <DebugConsole bind:visible={debugVisible} />
+
+<!-- App notice: clipboard failures and the secret-clear countdown -->
+{#if notice}
+  <div class="app-notice {notice.kind}" role={notice.kind === 'error' ? 'alert' : 'status'} aria-live="polite">
+    {notice.kind === 'error' ? '⚠️' : '📋'} {notice.text}
+  </div>
+{/if}
 
 <!-- Konami code Easter egg toast 🐕 -->
 {#if konamiActivated}
@@ -465,4 +485,22 @@
   .debug-toggle:hover { color: var(--doge-text); }
   .debug-toggle.on { background: rgba(245, 197, 24, 0.15); border-color: var(--doge-yellow); color: var(--doge-yellow); }
   .debug-toggle:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+
+  .app-notice {
+    position: fixed;
+    bottom: 48px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9998;
+    max-width: min(92vw, 560px);
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: var(--fs-sm);
+    background: var(--doge-card);
+    color: var(--doge-text);
+    border: 1px solid var(--doge-border);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  }
+  .app-notice.ok { border-color: var(--doge-neon); }
+  .app-notice.error { border-color: var(--doge-red); }
 </style>
