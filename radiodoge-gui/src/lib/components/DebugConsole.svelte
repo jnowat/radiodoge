@@ -1,5 +1,6 @@
 <script lang="ts">
   import { saveTextFile, timestampedName } from '$lib/exportFile';
+  import { copyText } from '$lib/clipboard';
   /**
    * Debug Console — hidden-by-default raw serial traffic viewer.
    *
@@ -87,7 +88,7 @@
 
   async function copyLine(idx: number) {
     try {
-      await navigator.clipboard.writeText(entryToText(entries[idx]));
+      if (!(await copyText(entryToText(entries[idx])))) return;
       copiedIdx = idx;
       setTimeout(() => { copiedIdx = null; }, 1200);
     } catch { /* sandboxed — fail silently */ }

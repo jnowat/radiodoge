@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { copyText } from '$lib/clipboard';
   import { errorMessage } from '$lib/errors';
   /**
    * Settings tab — configure LoRa parameters and node address.
@@ -312,7 +313,7 @@
   // Copy node address to clipboard
   let copiedNodeAddr = $state(false);
   async function copyNodeAddr() {
-    await navigator.clipboard.writeText(`${nodeAddr.region}.${nodeAddr.community}.${nodeAddr.node}`);
+    if (!(await copyText(`${nodeAddr.region}.${nodeAddr.community}.${nodeAddr.node}`))) return;
     copiedNodeAddr = true;
     setTimeout(() => { copiedNodeAddr = false; }, 1500);
   }

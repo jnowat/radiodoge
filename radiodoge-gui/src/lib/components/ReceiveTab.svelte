@@ -14,6 +14,7 @@
   import { connection } from '$lib/stores/connection.svelte';
   import { radio, clearPackets, type PacketEntry } from '$lib/stores/radio.svelte';
   import { saveTextFile, timestampedName } from '$lib/exportFile';
+  import { copyText } from '$lib/clipboard';
   import { loadPref, savePref, PREF_RADIOLOG_FILTER, PREF_RADIOLOG_RAW } from '$lib/prefs';
   import { formatTimestamp, commandName, type TxInclusion } from '$lib/types';
   import { invoke } from '@tauri-apps/api/core';
@@ -138,7 +139,7 @@
   let copiedIndex = $state<number | null>(null);
   async function copyPacket(text: string, idx: number) {
     try {
-      await navigator.clipboard.writeText(text);
+      if (!(await copyText(text))) return;
       copiedIndex = idx;
       setTimeout(() => { copiedIndex = null; }, 1500);
     } catch {

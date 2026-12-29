@@ -9,6 +9,7 @@
   import { listen } from '@tauri-apps/api/event';
   import { onMount, tick } from 'svelte';
   import { listKey, filterAddressBook } from '$lib/listNav';
+  import { copyText } from '$lib/clipboard';
   import { connection } from '$lib/stores/connection.svelte';
   import { wallet } from '$lib/stores/wallet.svelte';
   import type { AddressBookEntry, FeeEstimate, IncomingPacket, LoraFeeQuote, ParsedPayment, SendOutcome } from '$lib/types';
@@ -224,7 +225,7 @@
 
   async function copyTxid() {
     if (!lastTx) return;
-    try { await navigator.clipboard.writeText(lastTx.txid); copied = true; setTimeout(() => (copied = false), 1500); } catch { /* no clipboard */ }
+    if (await copyText(lastTx.txid)) { copied = true; setTimeout(() => (copied = false), 1500); }
   }
 
   function onMobileSendFailed(ev: Event) {

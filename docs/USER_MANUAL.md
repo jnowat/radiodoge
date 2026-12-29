@@ -4,7 +4,7 @@
 
 **Everything you can do with the app — one tab at a time.**
 
-*App v0.3.120 · Heltec V3 firmware v0.3.8*
+*App v0.3.121 · Heltec V3 firmware v0.3.8*
 
 [← README](../README.md) · [Roadmap](../ROADMAP.md) · [Protocol reference](PROTOCOL.md)
 
@@ -104,7 +104,7 @@ On Windows and other desktop builds, clicking the window **X** hides RadioDoge t
 
 ### The footer
 
-The bottom status bar always shows the app version (`RadioDoge v0.3.120`), your connection state (🟢 with port,
+The bottom status bar always shows the app version (`RadioDoge v0.3.121`), your connection state (🟢 with port,
 node address, and ↑sent/↓received counters, or 🔴 Not connected), a **🐛 Debug Console** button, and the slogan
 *"such decentralize. wow 🐕."*
 
@@ -170,6 +170,8 @@ Click **🎲 Generate Wallet**. The app creates a **12-word BIP39 recovery phras
 
 - The 12 words are shown in a numbered grid with **📋 Copy phrase to clipboard**.
 - ⚠️ *This phrase will not be shown again.* Write it down offline, then click **✅ I've saved my recovery phrase**.
+- 📋 Copying the recovery phrase (or, later, the WIF private key) wipes it from the clipboard after 60 s, as long as
+  you haven't copied something else since.
 
 Your address starts with `D` (e.g. `DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L`). The recovery phrase itself is **never
 stored** by the app — only you have it.

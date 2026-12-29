@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { copyText } from '$lib/clipboard';
   import { errorMessage } from '$lib/errors';
   /**
    * Wallet tab — generate Dogecoin keypairs, display address, show QR code.
@@ -150,9 +151,13 @@
     }
   }
 
+  // The WIF private key and the recovery phrase are secrets: the clipboard is
+  // wiped 60 s after copying them (if it still holds them).
+  const SECRET_COPY_KEYS = new Set(['privkey', 'mnemonic']);
+
   async function copyToClipboard(text: string, key: string) {
     try {
-      await navigator.clipboard.writeText(text);
+      if (!(await copyText(text, { sensitive: SECRET_COPY_KEYS.has(key) }))) return;
       copyFeedback[key] = true;
       setTimeout(() => { copyFeedback[key] = false; }, 2000);
     } catch {

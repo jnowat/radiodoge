@@ -11,6 +11,17 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Waiting on hardware validation before merge: firmware REST route authentication (#71, which replaces #40)._
 
+## [0.3.121] - 2026-12-28
+
+### Security
+- **Copied secrets are wiped from the clipboard:** copying the WIF private key or the recovery phrase in the Wallet tab now clears the clipboard after 60 s, but only if it still holds that secret (anything you copied afterwards is left alone). A notice says so when you copy.
+
+### Fixed
+- **Copy buttons never fail silently any more.** Every Copy button (Wallet, Send, History, Address Book, Radio log, Dashboard, Debug Console, Connect, Settings) goes through one helper. It falls back to a classic copy when the WebView refuses the Clipboard API, and if that also fails it shows a notice telling you to select the text and press Ctrl+C. The Connect and Settings node-address copies used to throw an unhandled error in that case.
+
+### Changed
+- New `src/lib/clipboard.ts` with unit tests (`tests/clipboard.test.mjs`), and an app-level notice in the page shell.
+
 ## [0.3.120] - 2026-12-28
 
 ### Added
